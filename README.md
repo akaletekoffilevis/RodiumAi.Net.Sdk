@@ -1,183 +1,273 @@
 # RodiumAi.Sdk
 
-**SDK .NET non officiel pour l'API RodiumAI**, qui donne accès à plusieurs modèles d'IA (GPT, Claude, Gemini, DeepSeek…) via une seule interface, avec facturation en crédits RODI.
+**SDK .NET non officiel pour l'API RodiumAI** — acces unifie a plusieurs modeles d'IA (GPT, Claude, Gemini, DeepSeek…) avec facturation en credits RODI et recharge par Mobile Money.
 
-## Objectif
+> API REST compatible OpenAI : memes endpoints et payloads que ceux documentes sur [rodiumai.io/docs](https://www.rodiumai.io/docs).
 
-Offrir aux développeurs .NET un client simple, typé et testable pour appeler l'API RodiumAI, sans gérer manuellement les requêtes HTTP, la sérialisation ou la gestion des erreurs.
+## Liens
 
-Version initiale : **0.1.0** · Licence : **MIT** · Plateforme : **.NET 10**
+| Ressource | URL |
+|---|---|
+| **NuGet** | [nuget.org/packages/RodiumAi.Sdk](https://www.nuget.org/packages/RodiumAi.Sdk) |
+| **Code source** | [github.com/akaletekoffilevis/RodiumAi.Net.Sdk](https://github.com/akaletekoffilevis/RodiumAi.Net.Sdk) |
+| **Documentation API** | [rodiumai.io/docs](https://www.rodiumai.io/docs) |
+| **Tableau de bord et cles API** | [rodiumai.io/dashboard](https://www.rodiumai.io/dashboard) |
 
-## Fonctionnalités (v0.1.0)
+## Table des matieres
 
-| Id | Fonctionnalité | Description |
-|---|---|---|
-| F1 | Chat completion simple | `client.Chat.CompleteAsync(prompt, model?)` envoie un message utilisateur. |
-| F2 | Chat completion complète | `client.Chat.CompleteAsync(request)` accepte plusieurs messages, une température et `MaxTokens`. |
-| F3 | Liste des modèles | `client.Models.ListAsync()` retourne les modèles disponibles avec leur fournisseur. |
-| F4 | Configuration | Clé API par option ou variable d'environnement `RODIUMAI_API_KEY`, URL de base, délai d'attente. |
-| F5 | Erreurs typées | Exceptions distinctes pour l'authentification (401/403), la limite de débit (429) et les autres erreurs API. |
-| F6 | Injection de dépendances | `AddRodiumAi(...)` compatible ASP.NET Core. |
-| F7 | Utilisation autonome | `RodiumAiClient` utilisable sans conteneur DI. |
+- [Prerequis](#prerequis)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Demarrage rapide](#demarrage-rapide)
+- [Chat completions](#chat-completions)
+- [Catalogue des modeles](#catalogue-des-modeles)
+- [Gestion des erreurs](#gestion-des-erreurs)
+- [Reference SDK](#reference-sdk)
+- [Migration depuis OpenAI](#migration-depuis-openai)
+- [Developpement local](#developpement-local)
+- [Tests](#tests)
+- [Architecture](#architecture)
+- [Feuille de route](#feuille-de-route)
+- [Contribution](#contribution)
+- [Licence](#licence)
 
-Évolutions futures : streaming SSE (0.2.0), retry avec backoff, images/audio/embeddings, paiement et recharge de crédits RODI.
+## Prerequis
 
-## Architecture
+- .NET SDK **10.x** (fixe par `global.json`).
+- Compte RodiumAI + cle API (`rd_sk_…`) : [tableau de bord](https://www.rodiumai.io/dashboard).
 
-Le projet suit une architecture Clean en quatre couches, avec des dépendances qui vont vers l'intérieur uniquement.
-
-```
-RodiumAi.Sdk  (façade publique, package NuGet)
-     │
-     ▼
-RodiumAi.Infrastructure  (HttpClient, DTO JSON, implémentations)
-     │
-     ▼
-RodiumAi.Application  (cas d'usage, ports, options)
-     │
-     ▼
-RodiumAi.Domain  (entités, exceptions, aucune dépendance)
-```
-
-| Couche | Rôle | Dépend de |
-|---|---|---|
-| **Domain** | Règles métier, types purs (`ChatRole`, `ChatMessage`, `ChatCompletion`, `ModelInfo`), exceptions | rien |
-| **Application** | Ports (`IChatCompletionClient`, `IModelCatalog`), cas d'usage avec validation, options | Domain |
-| **Infrastructure** | Implémente les ports avec `HttpClient`, gère la sérialisation et traduit les codes HTTP en exceptions | Application |
-| **SDK** | Point d'entrée public, composition DI, ressources `Chat` et `Models` | Application, Infrastructure |
-
-### Flux d'un appel
-
-1. L'utilisateur appelle `client.Chat.CompleteAsync("Bonjour")`.
-2. `ChatResource` construit une `ChatCompletionRequest` (avec le modèle par défaut si aucun n'est fourni).
-3. `CompleteChatUseCase` valide les paramètres (messages non vides, température entre 0 et 2).
-4. `ChatCompletionClient` (Infrastructure) transforme la requête en DTO JSON et l'envoie via `RodiumAiHttpClient` (`POST /v1/chat/completions`).
-5. La réponse est désérialisée puis convertie en `ChatCompletion` (Domain) à partir de `choices[0].message.content` et de `usage`.
-6. En cas d'erreur HTTP, `RodiumAiHttpClient` la traduit en exception métier.
-
-## Structure du dépôt
-
-```
-RodiumAi/
-├── .github/
-│   ├── workflows/            # ci.yml, publish.yml
-│   ├── ISSUE_TEMPLATE/       # bug_report.md, feature_request.md
-│   └── pull_request_template.md
-├── src/
-│   ├── RodiumAi.Domain/
-│   ├── RodiumAi.Application/
-│   ├── RodiumAi.Infrastructure/
-│   └── RodiumAi.Sdk/         # package publié sur NuGet
-├── tests/
-│   └── RodiumAi.UnitTests/
-├── .gitignore
-├── CHANGELOG.md
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── Directory.Build.props
-├── global.json               # SDK .NET 10.x, rollForward: latestFeature
-├── LICENSE
-├── README.md
-└── RodiumAi.sln
-```
-
-## Choix techniques
-
-- **.NET 10**, fixé par `global.json` pour garantir la même version partout.
-- **Nullable activé** et avertissements traités comme erreurs (`TreatWarningsAsErrors`).
-- **Async et `CancellationToken`** sur toutes les méthodes publiques.
-- **`HttpClient` injecté** : testable sans réseau, compatible avec `IHttpClientFactory`.
-- **Records** pour les modèles de domaine et les DTO, sérialisation `System.Text.Json`.
-- **Tests xUnit** avec un `HttpMessageHandler` factice : aucun appel réel à l'API.
-- La clé API n'apparaît jamais dans les logs, `ToString()` ni les messages d'erreur.
-
-## Configuration
-
-| Option | Type | Valeur par défaut | Obligatoire |
-|---|---|---|---|
-| `ApiKey` | `string?` | variable `RODIUMAI_API_KEY` | oui (option ou variable) |
-| `BaseUrl` | `string` | `https://api.rodiumai.io/v1` | non |
-| `DefaultModel` | `string` | `openai/gpt-4o` | non |
-| `Timeout` | `TimeSpan` | 60 secondes | non |
-
-## Installation (une fois publié)
+## Installation
 
 ```bash
 dotnet add package RodiumAi.Sdk
 ```
 
-## Exemples
+## Configuration
+
+Variables d'environnement (recommande) :
+
+```bash
+export RODIUMAI_API_KEY=rd_sk_votre_cle
+export RODIUMAI_BASE_URL=https://api.rodiumai.io/v1   # optionnel
+export RODIUMAI_DEFAULT_MODEL=openai/gpt-4o            # optionnel
+```
+
+Options du constructeur :
+
+```csharp
+using RodiumAi.Sdk;
+
+using var client = new RodiumAiClient(o =>
+{
+    o.ApiKey = "rd_sk_...";                 // ou RODIUMAI_API_KEY
+    o.BaseUrl = "https://api.rodiumai.io/v1";
+    o.DefaultModel = "openai/gpt-4o";
+    o.Timeout = TimeSpan.FromSeconds(60);
+});
+```
+
+| Option | Variable d'environnement | Defaut | Description |
+|---|---|---|---|
+| `ApiKey` | `RODIUMAI_API_KEY` | — | Cle secrete du tableau de bord (obligatoire) |
+| `BaseUrl` | `RODIUMAI_BASE_URL` | `https://api.rodiumai.io/v1` | URL de base de la passerelle |
+| `DefaultModel` | `RODIUMAI_DEFAULT_MODEL` | `openai/gpt-4o` | Modele utilise par defaut |
+| `Timeout` | — | 60 s | Delai d'attente HTTP |
+
+Ne jamais commiter de cle API ni de fichier `.env`.
+
+## Demarrage rapide
 
 ```csharp
 using RodiumAi.Sdk;
 
 using var client = new RodiumAiClient(o => o.ApiKey = "rd_sk_...");
 
-var reponse = await client.Chat.CompleteAsync("Explique Clean Architecture en une phrase.");
+var reponse = await client.Chat.CompleteAsync("Explique les credits RODI en une phrase.");
 Console.WriteLine(reponse.Content);
 ```
 
-Requête complète :
+## Chat completions
+
+`POST /v1/chat/completions` — chat compatible OpenAI. Tous les champs OpenAI supplementaires sont transmis tels quels (`tools`, `response_format`, `stop`, …).
+
+### Parametres
+
+| Parametre | Requis | Type | Defaut | Description |
+|---|---|---|---|---|
+| `model` | oui | string | `openai/gpt-4o` | Identifiant du catalogue ou alias intelligent |
+| `messages` | oui | tableau | — | `{role, content}` — texte ou blocs multimodaux |
+| `max_tokens` | non | entier | max du modele | Nombre max de tokens generes |
+| `temperature` | non | nombre | — | 0 a 2 |
+| `top_p` | non | nombre | — | 0 a 1 |
+| `stop` | non | string \| tableau | — | Sequences d'arret |
+
+### Utilisation de base
 
 ```csharp
+var r = await client.Chat.CompleteAsync("Qu'est-ce que RodiumAI ?");
+
 var r2 = await client.Chat.CompleteAsync(new ChatCompletionRequest(
     "openai/gpt-4o",
-    [ChatMessage.User("Explique le DI")],
-    Temperature: 0.7,
-    MaxTokens: 300));
+    [ChatMessage.User("Explique les Service Providers Laravel.")],
+    Temperature: 0.5,
+    MaxTokens: 500));
 ```
 
-Liste des modèles :
+### Conversation multi-tours
+
+```csharp
+var messages = new List<ChatMessage>
+{
+    ChatMessage.User("Je m'appelle Amina."),
+    ChatMessage.Assistant("Enchante, Amina !"),
+    ChatMessage.User("Quel est mon nom ?"),
+};
+var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(null, messages));
+```
+
+### JSON structure
+
+```csharp
+var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(
+    null, [ChatMessage.User("Liste 3 capitales en JSON.")],
+    response_format: new { type = "json_object" }));
+```
+
+### Routage intelligent
+
+```csharp
+var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(
+    "rodiumai/smart", [ChatMessage.User("Resume les credits RODI.")]));
+```
+
+## Catalogue des modeles
 
 ```csharp
 var models = await client.Models.ListAsync();
+foreach (var m in models)
+    Console.WriteLine($"{m.Id} ({m.Provider})");
 ```
 
-ASP.NET Core :
-
-```csharp
-builder.Services.AddRodiumAi(o => o.ApiKey = builder.Configuration["RodiumAi:ApiKey"]);
-```
+Chaque `ModelInfo` contient `Id`, `Provider` (depuis `rodiumai_provider.name`, repli `"unknown"`) et `DisplayName`.
 
 ## Gestion des erreurs
 
-| Cas | Exception levée |
+| HTTP | Exception | `ErrorCode` |
+|---|---|---|
+| 401 / 403 | `RodiumAiAuthenticationException` | `invalid_api_key` / `permission_denied` |
+| 402 | `RodiumAiException` (solde insuffisant) | `insufficient_balance` |
+| 404 | `RodiumAiException` | `model_not_found` |
+| 429 | `RodiumAiRateLimitException` | `rate_limit_exceeded` (utiliser `RetryAfter`) |
+| 5xx | `RodiumAiException` | `internal_error` / `service_unavailable` |
+
+```csharp
+using RodiumAi.Domain;
+
+try
+{
+    await client.Chat.CompleteAsync("Test");
+}
+catch (RodiumAiRateLimitException ex)
+{
+    if (ex.RetryAfter is { } delay)
+        await Task.Delay(delay);
+}
+catch (RodiumAiException ex)
+{
+    Console.WriteLine($"{ex.StatusCode} {ex.ErrorCode} {ex.RequestId}");
+}
+```
+
+La cle API n'apparait jamais dans les messages, `ToString()` ni la serialisation. Les echecs reseau et timeouts sont enveloppes dans `RodiumAiException` ; une annulation explicite via `CancellationToken` est propagee telle quelle.
+
+## Reference SDK
+
+| Methode | Route passerelle |
 |---|---|
-| Clé API absente à la construction / à l'enregistrement DI | `InvalidOperationException` |
-| Requête invalide (message vide, température hors de `[0, 2]`) | `ArgumentException` / `ArgumentOutOfRangeException` |
-| HTTP 401 ou 403 | `RodiumAiAuthenticationException` |
-| HTTP 429 | `RodiumAiRateLimitException` (avec `RetryAfter` si l'en-tête `Retry-After` est fourni) |
-| Autre code HTTP en erreur | `RodiumAiException` (avec `StatusCode`) |
-| Réponse vide ou JSON invalide | `RodiumAiException` |
+| `Chat.CompleteAsync(prompt, model?)` | `POST /v1/chat/completions` |
+| `Chat.CompleteAsync(request)` | `POST /v1/chat/completions` |
+| `Models.ListAsync()` | `GET /v1/models` |
 
-## Contrat API (vérifié sur [rodiumai.io/docs](https://rodiumai.io/docs))
+Options : `ApiKey`, `BaseUrl`, `DefaultModel`, `Timeout` (voir [Configuration](#configuration)).
+Injection de dependances : `services.AddRodiumAi(o => o.ApiKey = "...")`.
 
-- Authentification : `Authorization: Bearer rd_sk_…` (les formats `rd_sk_…` et `rdk-…` sont acceptés) ; clé aussi lisible via `RODIUMAI_API_KEY`.
-- `POST /v1/chat/completions` : réponse OpenAI-compatible, `choices[0].message.content`, `usage.{prompt_tokens, completion_tokens, total_tokens}` ; `temperature` entre 0 et 2.
-- `GET /v1/models` : enveloppe `{"object": "list", "data": [...]}` ; fournisseur dans `rodiumai_provider.name` (repli `"unknown"` si absent).
-- Erreurs : enveloppe `{"error": {"type", "code", "message", "param"}}` ; `Retry-After` en secondes sur les 429. Le client tolère les corps atypiques (`500 internal_error` avec `request_id`, `503 maintenance_active`).
+## Migration depuis OpenAI
+
+```csharp
+// Avant (OpenAI)
+// var client = new OpenAIClient(new ApiKeyCredential("sk-..."));
+
+// Apres (RodiumAI)
+using var client = new RodiumAiClient(o => o.ApiKey = "rd_sk_...");
+var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(
+    "openai/gpt-4o", [ChatMessage.User("Bonjour !")]));
+```
+
+## Developpement local
+
+Pointer le SDK vers une passerelle locale :
+
+```bash
+export RODIUMAI_BASE_URL=http://localhost:8001/v1
+export RODIUMAI_API_KEY=rd_sk_dev_...
+```
 
 ## Tests
 
-`dotnet test` exécute la suite xUnit sans appel réseau : validation des cas d'usage, mapping des DTO, traduction des erreurs 401/403/429/500, catalogue des modèles et composition DI.
+```bash
+dotnet test
+```
 
-## Limites actuelles
+Suite xUnit avec `HttpMessageHandler` factice : aucun appel reseau reel. 27 tests couvrant la validation, le mapping des DTO, la traduction des erreurs et la composition DI.
 
-- Pas encore de streaming SSE (prévu en 0.2.0).
-- Pas de politique de nouvelle tentative (retry).
-- Périmètre limité au chat et au catalogue ; pas d'images, audio ni embeddings.
+## Architecture
 
-## Contribuer
+Architecture Clean a quatre couches, dependances vers l'interieur uniquement.
 
-Issues (modèles bug / feature request, labels `bug`, `enhancement`, `good first issue`, `help wanted`), petites PR avec `Closes #n`, tests ajoutés et `CHANGELOG.md` mis à jour, CI verte obligatoire avant fusion. Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+```
+RodiumAi.Sdk  (facade publique, package NuGet)
+     |
+     v
+RodiumAi.Infrastructure  (HttpClient, DTO JSON, implementations)
+     |
+     v
+RodiumAi.Application  (cas d'usage, ports, options)
+     |
+     v
+RodiumAi.Domain  (entites, exceptions, aucune dependance)
+```
 
-Versionnage SemVer (`0.1.0`), changelog au format « Keep a Changelog ».
+| Couche | Role | Dependant de |
+|---|---|---|
+| **Domain** | Regles metier, types purs (`ChatRole`, `ChatMessage`, `ChatCompletion`, `ModelInfo`), exceptions | rien |
+| **Application** | Ports (`IChatCompletionClient`, `IModelCatalog`), cas d'usage avec validation, options | Domain |
+| **Infrastructure** | Implemente les ports avec `HttpClient`, serialisation, traduction des codes HTTP | Application |
+| **SDK** | Point d'entree public, composition DI, ressources `Chat` et `Models` | Application, Infrastructure |
+
+### Flux d'un appel
+
+1. L'utilisateur appelle `client.Chat.CompleteAsync("Bonjour")`.
+2. `ChatResource` construit une `ChatCompletionRequest`.
+3. `CompleteChatUseCase` valide les parametres.
+4. `ChatCompletionClient` transforme la requete en DTO JSON et l'envoie via `RodiumAiHttpClient`.
+5. La reponse est deserialisee puis convertie en `ChatCompletion` (Domain).
+6. En cas d'erreur HTTP, `RodiumAiHttpClient` la traduit en exception metier.
+
+## Feuille de route
+
+Version 0.1.0 couvre le chat et le catalogue. Evolutions prevues :
+
+- 0.2.0 : streaming SSE, retry avec backoff.
+- ulterieur : embeddings, images, video, audio, messages Anthropic, responses, wallet et pricing, metriques d'usage.
+
+L'architecture (ports par capacite, `IHttpClientFactory`, ressources, records extensibles) est deja concue pour accueillir ces evolutions par adjunction, sans casser l'API publique.
+
+## Contribution
+
+Issues (modeles bug / feature request, labels `bug`, `enhancement`, `good first issue`, `help wanted`), petites PR avec `Closes #n`, tests ajoutes et `CHANGELOG.md` mis a jour, CI verte obligatoire avant fusion. Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+Versionnage SemVer (`0.1.0`), changelog au format Keep a Changelog.
 
 ## Licence
 
 MIT — voir [LICENSE](LICENSE).
-
-## Points à confirmer avant publication
-
-- Disponibilité du nom de package `RodiumAi.Sdk` sur nuget.org.
-- Dépôt : `akaletekoffilevis/RodiumAi.Net.Sdk` ([GitHub](https://github.com/akaletekoffilevis/RodiumAi.Net.Sdk)).
