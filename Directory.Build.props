@@ -6,8 +6,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>latest</LangVersion>
     <Version>0.1.0</Version>
-    <Authors>RodiumAi contributors</Authors>
-    <Company>RodiumAi</Company>
+    <Authors>akaletekoffilevis</Authors>
+    <Company>akaletekoffilevis</Company>
     <Product>RodiumAi.Sdk</Product>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
