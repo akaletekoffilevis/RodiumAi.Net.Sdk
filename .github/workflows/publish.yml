@@ -32,12 +32,6 @@ jobs:
           user: akaletekoffilevis
       - name: Push to NuGet
         run: dotnet nuget push ./nupkg/*.nupkg --source https://api.nuget.org/v3/index.json --skip-duplicate
-      - name: Tag and release
-        run: |
-          git config user.name "RodiumAi CI"
-          git config user.email "dev@rodiumai.io"
-          git tag v0.1.0 2>/dev/null || true
-          git push origin v0.1.0 2>/dev/null || true
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
