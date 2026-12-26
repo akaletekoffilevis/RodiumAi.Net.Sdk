@@ -180,4 +180,4 @@ MIT — voir [LICENSE](LICENSE).
 ## Points à confirmer avant publication
 
 - Disponibilité du nom de package `RodiumAi.Sdk` sur nuget.org.
-- Dépôt d'accueil sous l'organisation officielle [RodiumAi](https://github.com/RodiumAi).
+- Dépôt d'accueil : `RodiumAi/RodiumAi.Net.Sdk` sous l'organisation officielle [RodiumAi](https://github.com/RodiumAi).
