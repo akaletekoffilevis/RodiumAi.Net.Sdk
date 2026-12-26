@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace RodiumAi.UnitTests.Infrastructure;
+namespace RodiumAi.Sdk.UnitTests;
 
 internal sealed class StubHttpMessageHandler : HttpMessageHandler
 {

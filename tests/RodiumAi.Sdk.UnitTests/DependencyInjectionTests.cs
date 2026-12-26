@@ -3,7 +3,7 @@ using RodiumAi.Application;
 using RodiumAi.Sdk;
 using Xunit;
 
-namespace RodiumAi.UnitTests.Sdk;
+namespace RodiumAi.Sdk.UnitTests;
 
 public class DependencyInjectionTests
 {
