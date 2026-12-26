@@ -1,0 +1,18 @@
+using RodiumAi.Application;
+using RodiumAi.Domain;
+
+namespace RodiumAi.Sdk;
+
+public sealed class ChatResource(CompleteChatUseCase completeChat)
+{
+    public Task<ChatCompletion> CompleteAsync(string prompt, string? model = null, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(prompt))
+            throw new ArgumentException("Le prompt ne peut pas etre vide.", nameof(prompt));
+        return completeChat.ExecuteAsync(
+            new ChatCompletionRequest(model, [ChatMessage.User(prompt)]), cancellationToken);
+    }
+
+    public Task<ChatCompletion> CompleteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default) =>
+        completeChat.ExecuteAsync(request, cancellationToken);
+}
