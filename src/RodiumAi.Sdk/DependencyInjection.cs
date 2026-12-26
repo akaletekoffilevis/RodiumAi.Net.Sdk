@@ -1,0 +1,25 @@
+using Microsoft.Extensions.DependencyInjection;
+using RodiumAi.Application;
+using RodiumAi.Infrastructure;
+using RodiumAi.Sdk;
+
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static class RodiumAiServiceCollectionExtensions
+{
+    public static IServiceCollection AddRodiumAi(
+        this IServiceCollection services,
+        Action<RodiumAiOptions>? configure = null)
+    {
+        var options = new RodiumAiOptions();
+        configure?.Invoke(options);
+        options.Validate();
+
+        services.AddSingleton(options);
+        services.AddRodiumAiInfrastructure();
+        services.AddSingleton<RodiumAiClient>(sp => new RodiumAiClient(
+            sp.GetRequiredService<CompleteChatUseCase>(),
+            sp.GetRequiredService<ListModelsUseCase>()));
+        return services;
+    }
+}
