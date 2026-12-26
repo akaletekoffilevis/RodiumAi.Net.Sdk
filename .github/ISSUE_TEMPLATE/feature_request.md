@@ -1,14 +1,14 @@
 ---
 name: Feature request
-about: Proposer une fonctionnalite
+about: Suggest a feature
 title: "[Feature] "
 labels: enhancement
 ---
 
-## Probleme a resoudre
+## Problem to solve
 
-## Solution proposee
+## Proposed solution
 
-## Alternatives envisagees
+## Alternatives considered
 
-## Contexte additionnel
+## Additional context

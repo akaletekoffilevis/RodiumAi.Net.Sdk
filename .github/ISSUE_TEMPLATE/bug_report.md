@@ -1,24 +1,24 @@
 ---
 name: Bug report
-about: Signaler un bug
+about: Report a bug
 title: "[Bug] "
 labels: bug
 ---
 
 ## Description
 
-## Etapes de reproduction
+## Steps to reproduce
 
 1.
 2.
 3.
 
-## Comportement attendu
+## Expected behavior
 
-## Comportement observe
+## Actual behavior
 
-## Environnement
+## Environment
 
-- Version du SDK :
-- Version de .NET :
-- OS :
+- SDK version:
+- .NET version:
+- OS:

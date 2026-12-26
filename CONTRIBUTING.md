@@ -1,27 +1,27 @@
-# Contribuer a RodiumAi.Sdk
+# Contributing to RodiumAi.Sdk
 
-Merci de votre interet pour ce projet.
+Thanks for your interest in this project.
 
 ## Issues
 
-- Utilisez les modeles de bug report et de feature request fournis.
-- Labels disponibles : `bug`, `enhancement`, `good first issue`, `help wanted`.
+- Use the provided bug report and feature request templates.
+- Available labels: `bug`, `enhancement`, `good first issue`, `help wanted`.
 
 ## Pull requests
 
-- Petites PR, une preoccupation par PR.
-- Liez l'issue avec `Closes #n`.
-- Checklist avant fusion :
-  - tests ajoutes ou mis a jour ;
-  - `dotnet build` sans avertissement ;
-  - `dotnet test` vert ;
-  - `CHANGELOG.md` mis a jour ;
-  - CI verte.
+- Small PRs, one concern per PR.
+- Link the issue with `Closes #n`.
+- Checklist before merge:
+  - tests added or updated;
+  - `dotnet build` with no warnings;
+  - `dotnet test` green;
+  - `CHANGELOG.md` updated;
+  - CI green.
 
-## Revue
+## Review
 
-La CI doit etre verte avant fusion. Les commentaires doivent etre cibles et constructifs.
+CI must be green before merge. Comments should be targeted and constructive.
 
-## Versionnage
+## Versioning
 
-SemVer. Version initiale `0.1.0`.
+SemVer. Initial version `0.1.0`.
