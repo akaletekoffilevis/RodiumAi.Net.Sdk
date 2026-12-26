@@ -1,0 +1,26 @@
+namespace RodiumAi.Application;
+
+using RodiumAi.Domain;
+
+public sealed class CompleteChatUseCase(IChatCompletionClient client, RodiumAiOptions options)
+{
+    public async Task<ChatCompletion> ExecuteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Messages is null || request.Messages.Count == 0)
+            throw new ArgumentException("La liste de messages ne peut pas etre vide.", nameof(request));
+        foreach (var message in request.Messages)
+        {
+            if (string.IsNullOrWhiteSpace(message.Content))
+                throw new ArgumentException("Le contenu d'un message ne peut pas etre vide.", nameof(request));
+        }
+        if (request.Temperature is { } t && (t < 0 || t > 2))
+            throw new ArgumentOutOfRangeException(nameof(request), "La temperature doit etre comprise entre 0 et 2.");
+        if (request.MaxTokens is { } m && m <= 0)
+            throw new ArgumentOutOfRangeException(nameof(request), "MaxTokens doit etre strictement positif.");
+
+        var model = string.IsNullOrWhiteSpace(request.Model) ? options.DefaultModel : request.Model;
+        var normalized = request with { Model = model };
+        return await client.CompleteAsync(normalized, cancellationToken).ConfigureAwait(false);
+    }
+}

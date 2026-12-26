@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <Authors>RodiumAi contributors</Authors>
+    <Company>RodiumAi</Company>
+    <Product>RodiumAi.Sdk</Product>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/RodiumAi/RodiumAi.Net.Sdk</RepositoryUrl>
+    <!-- Desactive l'audit de vulnerabilites hors ligne (CI le reactive avec -p:NuGetAudit=true) -->
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+</Project>

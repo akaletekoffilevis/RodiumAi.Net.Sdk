@@ -1,0 +1,42 @@
+using RodiumAi.Domain;
+
+namespace RodiumAi.Application;
+
+public sealed class RodiumAiOptions
+{
+    private string? _baseUrl;
+    private string? _defaultModel;
+
+    public string? ApiKey { get; set; }
+
+    public string BaseUrl
+    {
+        get => _baseUrl ?? Environment.GetEnvironmentVariable("RODIUMAI_BASE_URL") ?? "https://api.rodiumai.io/v1";
+        set => _baseUrl = value;
+    }
+
+    public string DefaultModel
+    {
+        get => _defaultModel ?? Environment.GetEnvironmentVariable("RODIUMAI_DEFAULT_MODEL") ?? "openai/gpt-4o";
+        set => _defaultModel = value;
+    }
+
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    public string? ResolveApiKey() => ApiKey ?? Environment.GetEnvironmentVariable("RODIUMAI_API_KEY");
+
+    public void Validate()
+    {
+        var key = ResolveApiKey();
+        if (string.IsNullOrWhiteSpace(key))
+            throw new InvalidOperationException("La cle API RodiumAI est requise (option ApiKey ou variable RODIUMAI_API_KEY).");
+        if (key!.Contains('\r') || key.Contains('\n') || key.Contains('\0'))
+            throw new InvalidOperationException("La cle API contient des caracteres invalides.");
+
+        if (!Uri.TryCreate(BaseUrl, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && !(uri.Host == "localhost")))
+            throw new InvalidOperationException("BaseUrl doit etre une URL HTTPS (http://localhost autorise).");
+
+        if (Timeout <= TimeSpan.Zero)
+            throw new InvalidOperationException("Timeout doit etre strictement positif.");
+    }
+}

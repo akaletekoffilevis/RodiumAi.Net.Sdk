@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>RodiumAi.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RodiumAi.Domain\RodiumAi.Domain.csproj" />
+  </ItemGroup>
+</Project>
