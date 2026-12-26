@@ -6,10 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using RodiumAi.Application;
 using RodiumAi.Domain;
 using RodiumAi.Sdk;
-using RodiumAi.UnitTests.Infrastructure;
+
 using Xunit;
 
-namespace RodiumAi.UnitTests.Sdk;
+namespace RodiumAi.Sdk.UnitTests;
 
 public class RodiumAiClientTests
 {

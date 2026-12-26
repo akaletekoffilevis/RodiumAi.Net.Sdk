@@ -1,14 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>RodiumAi.UnitTests</RootNamespace>
+    <RootNamespace>RodiumAi.Application.UnitTests</RootNamespace>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\RodiumAi.Domain\RodiumAi.Domain.csproj" />
     <ProjectReference Include="..\..\src\RodiumAi.Application\RodiumAi.Application.csproj" />
-    <ProjectReference Include="..\..\src\RodiumAi.Infrastructure\RodiumAi.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\RodiumAi.Sdk\RodiumAi.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\RodiumAi.Domain\RodiumAi.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

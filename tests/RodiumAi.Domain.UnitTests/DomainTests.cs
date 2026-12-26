@@ -2,7 +2,7 @@ using RodiumAi.Domain;
 using System.Net;
 using Xunit;
 
-namespace RodiumAi.UnitTests.Domain;
+namespace RodiumAi.Domain.UnitTests;
 
 public class DomainTests
 {

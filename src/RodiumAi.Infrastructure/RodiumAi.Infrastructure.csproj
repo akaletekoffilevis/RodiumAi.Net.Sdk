@@ -6,7 +6,7 @@
     <ProjectReference Include="..\RodiumAi.Application\RodiumAi.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="RodiumAi.UnitTests" />
+    <InternalsVisibleTo Include="RodiumAi.Infrastructure.UnitTests" />
     <InternalsVisibleTo Include="RodiumAi.Sdk" />
   </ItemGroup>
   <ItemGroup>

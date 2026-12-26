@@ -2,7 +2,7 @@ using RodiumAi.Application;
 using RodiumAi.Domain;
 using Xunit;
 
-namespace RodiumAi.UnitTests.Application;
+namespace RodiumAi.Application.UnitTests;
 
 internal sealed class FakeChatClient : IChatCompletionClient
 {

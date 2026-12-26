@@ -1,7 +1,7 @@
 using RodiumAi.Application;
 using Xunit;
 
-namespace RodiumAi.UnitTests.Application;
+namespace RodiumAi.Application.UnitTests;
 
 public class RodiumAiOptionsTests
 {

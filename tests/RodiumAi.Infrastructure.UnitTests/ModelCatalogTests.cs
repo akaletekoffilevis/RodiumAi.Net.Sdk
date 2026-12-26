@@ -6,7 +6,7 @@ using RodiumAi.Domain;
 using RodiumAi.Infrastructure;
 using Xunit;
 
-namespace RodiumAi.UnitTests.Infrastructure;
+namespace RodiumAi.Infrastructure.UnitTests;
 
 public class ModelCatalogTests
 {
