@@ -17,13 +17,9 @@
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
-  <PropertyGroup>
-    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeProjectReferenceDlls</TargetsForTfmSpecificBuildOutput>
-    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
-  </PropertyGroup>
-  <Target Name="IncludeProjectReferenceDlls">
-    <ItemGroup>
-      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
-    </ItemGroup>
-  </Target>
+  <ItemGroup>
+    <TfmSpecificPackageFile Include="..\RodiumAi.Domain\bin\$(Configuration)\net10.0\RodiumAi.Domain.dll" PackagePath="lib/net10.0/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Application\bin\$(Configuration)\net10.0\RodiumAi.Application.dll" PackagePath="lib/net10.0/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Infrastructure\bin\$(Configuration)\net10.0\RodiumAi.Infrastructure.dll" PackagePath="lib/net10.0/" />
+  </ItemGroup>
 </Project>

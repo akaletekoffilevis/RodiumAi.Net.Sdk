@@ -1,0 +1,41 @@
+name: .NET Publish
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore -p:NuGetAudit=true
+      - name: Build
+        run: dotnet build --no-restore -c Release
+      - name: Test
+        run: dotnet test --no-build -c Release
+      - name: Pack
+        run: dotnet pack src/RodiumAi.Sdk/RodiumAi.Sdk.csproj -c Release -o ./nupkg
+      - name: Push to NuGet
+        run: dotnet nuget push ./nupkg/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+      - name: Tag and release
+        run: |
+          VERSION="v$(dotnet --version | cut -d. -f1-2).0"
+          git config user.name "RodiumAi CI"
+          git config user.email "dev@rodiumai.io"
+          git tag "$VERSION" || true
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v0.1.0
+          body_path: CHANGELOG.md
+          files: nupkg/*
