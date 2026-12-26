@@ -8,6 +8,7 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: production
     permissions:
       contents: write
       id-token: write
@@ -18,21 +19,25 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Restore
-        run: dotnet restore -p:NuGetAudit=true
+        run: dotnet restore
       - name: Build
         run: dotnet build --no-restore -c Release
       - name: Test
         run: dotnet test --no-build -c Release
       - name: Pack
         run: dotnet pack src/RodiumAi.Sdk/RodiumAi.Sdk.csproj -c Release -o ./nupkg
+      - name: NuGet login (Trusted Publishing)
+        uses: NuGet/login@v1
+        with:
+          user: akaletekoffilevis
       - name: Push to NuGet
-        run: dotnet nuget push ./nupkg/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+        run: dotnet nuget push ./nupkg/*.nupkg --source https://api.nuget.org/v3/index.json --skip-duplicate
       - name: Tag and release
         run: |
-          VERSION="v$(dotnet --version | cut -d. -f1-2).0"
           git config user.name "RodiumAi CI"
           git config user.email "dev@rodiumai.io"
-          git tag "$VERSION" || true
+          git tag v0.1.0 2>/dev/null || true
+          git push origin v0.1.0 2>/dev/null || true
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
