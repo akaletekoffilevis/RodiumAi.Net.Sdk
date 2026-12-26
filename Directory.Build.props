@@ -11,7 +11,7 @@
     <Product>RodiumAi.Sdk</Product>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://github.com/RodiumAi/RodiumAi.Net.Sdk</RepositoryUrl>
+    <RepositoryUrl>https://github.com/akaletekoffilevis/RodiumAi.Net.Sdk</RepositoryUrl>
     <!-- Desactive l'audit de vulnerabilites hors ligne (CI le reactive avec -p:NuGetAudit=true) -->
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
