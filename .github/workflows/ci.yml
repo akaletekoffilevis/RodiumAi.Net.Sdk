@@ -9,6 +9,24 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dotnet-version: ['10.0.x']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ matrix.dotnet-version }}
+      - name: Restore
+        run: dotnet restore
+      - name: Build
+        run: dotnet build --no-restore -c Release
+      - name: Test
+        run: dotnet test --no-build -c Release
+
+  lint:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup .NET
@@ -16,8 +34,41 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Restore
+        run: dotnet restore
+      - name: Verify formatting
+        run: dotnet format --verify-no-changes --severity warn
+      - name: Build with warnings as errors
+        run: dotnet build --no-restore -c Release -p:TreatWarningsAsErrors=true
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore with audit enabled
         run: dotnet restore -p:NuGetAudit=true
+      - name: Check vulnerable packages
+        run: dotnet list package --vulnerable --include-transitive
+
+  pack:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore
       - name: Build
         run: dotnet build --no-restore -c Release
-      - name: Test
-        run: dotnet test --no-build -c Release
+      - name: Pack
+        run: dotnet pack src/RodiumAi.Sdk/RodiumAi.Sdk.csproj -c Release -o ./nupkg
+      - name: Verify package contents
+        run: |
+          ls ./nupkg
+          test -f ./nupkg/RodiumAi.Sdk.0.1.0.nupkg
