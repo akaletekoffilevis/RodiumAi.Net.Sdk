@@ -1,18 +1,18 @@
 # Changelog
 
-Toutes les modifications notables de ce projet sont documentees dans ce fichier.
-Le format est base sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
-et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.1.0] - 2026-12-26
 
 ### Added
 
-- Chat completion simple et complete (`Chat.CompleteAsync`), avec messages multiples, temperature et `MaxTokens`.
-- Liste des modeles disponibles (`Models.ListAsync`) avec fournisseur.
-- Configuration par option ou variables d'environnement (`RODIUMAI_API_KEY`, `RODIUMAI_BASE_URL`, `RODIUMAI_DEFAULT_MODEL`), URL de base et timeout.
-- Erreurs typees : `RodiumAiAuthenticationException` (401/403), `RodiumAiRateLimitException` (429, avec `RetryAfter`), `RodiumAiException` (autres codes, `StatusCode`, `ErrorCode`, `RequestId`).
-- Integration a l'injection de dependances (`AddRodiumAi`) compatible ASP.NET Core.
-- Utilisation autonome via `RodiumAiClient`.
-- Architecture Clean a quatre couches (Domain, Application, Infrastructure, SDK) et package NuGet `RodiumAi.Sdk`.
-- Suite de tests xUnit avec `HttpMessageHandler` factice (aucun appel reseau reel).
+- Simple and full chat completion (`Chat.CompleteAsync`), with multiple messages, temperature and `MaxTokens`.
+- Available models listing (`Models.ListAsync`) with provider.
+- Configuration via options or environment variables (`RODIUMAI_API_KEY`, `RODIUMAI_BASE_URL`, `RODIUMAI_DEFAULT_MODEL`), base URL and timeout.
+- Typed errors: `RodiumAiAuthenticationException` (401/403), `RodiumAiRateLimitException` (429, with `RetryAfter`), `RodiumAiException` (other codes, `StatusCode`, `ErrorCode`, `RequestId`).
+- Dependency injection integration (`AddRodiumAi`) compatible with ASP.NET Core.
+- Standalone usage via `RodiumAiClient`.
+- Clean Architecture with four layers (Domain, Application, Infrastructure, SDK) and the `RodiumAi.Sdk` NuGet package.
+- xUnit test suite with a fake `HttpMessageHandler` (no real network calls).
