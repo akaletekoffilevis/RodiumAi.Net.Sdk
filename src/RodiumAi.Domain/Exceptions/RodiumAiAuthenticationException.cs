@@ -2,14 +2,15 @@ using System.Net;
 
 namespace RodiumAi.Domain;
 
-public sealed class RodiumAiAuthenticationException : RodiumAiException
+public class RodiumAiAuthenticationException : RodiumAiException
 {
     public RodiumAiAuthenticationException(
         HttpStatusCode statusCode,
         string message,
         string? errorCode = null,
-        string? requestId = null)
-        : base(statusCode, message, errorCode, requestId)
+        string? requestId = null,
+        string? param = null)
+        : base(statusCode, message, errorCode, requestId, null, param)
     {
     }
 }

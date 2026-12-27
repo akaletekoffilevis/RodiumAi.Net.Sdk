@@ -5,6 +5,8 @@ namespace RodiumAi.Sdk;
 
 public sealed class ChatResource(CompleteChatUseCase completeChat)
 {
+    public CompletionsResource Completions { get; } = new(completeChat);
+
     public Task<ChatCompletion> CompleteAsync(string prompt, string? model = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(prompt))

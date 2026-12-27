@@ -66,6 +66,7 @@ using var client = new RodiumAiClient(o =>
     o.BaseUrl = "https://api.rodiumai.io/v1";
     o.DefaultModel = "openai/gpt-4o";
     o.Timeout = TimeSpan.FromSeconds(60);
+    o.StreamTimeout = TimeSpan.FromMinutes(10);
     o.MaxRetries = 2;
     o.RetryBaseDelay = TimeSpan.FromSeconds(1);
     o.RetryMaxDelay = TimeSpan.FromSeconds(60);
@@ -77,7 +78,8 @@ using var client = new RodiumAiClient(o =>
 | `ApiKey` | `RODIUMAI_API_KEY` | — | Secret key from the dashboard (required) |
 | `BaseUrl` | `RODIUMAI_BASE_URL` | `https://api.rodiumai.io/v1` | Gateway base URL |
 | `DefaultModel` | `RODIUMAI_DEFAULT_MODEL` | `openai/gpt-4o` | Model used by default |
-| `Timeout` | — | 60 s | HTTP request timeout |
+| `Timeout` | — | 60 s | HTTP request timeout (JSON calls) |
+| `StreamTimeout` | — | 10 min | SSE streaming timeout |
 | `MaxRetries` | — | 2 | Retries after a `429` or `5xx` response |
 | `RetryBaseDelay` | — | 1 s | Base delay for exponential backoff |
 | `RetryMaxDelay` | — | 60 s | Cap for backoff and `Retry-After` |
@@ -158,6 +160,14 @@ builder.Services.AddHttpClient("RodiumAiHttpClient")
 | `Messages` | yes | `IReadOnlyList<ChatMessage>` | — | `{role, content}` messages |
 | `Temperature` | no | double? | — | 0 to 2 |
 | `MaxTokens` | no | int? | model max | Maximum tokens to generate |
+| `TopP` | no | double? | — | Nucleus sampling, 0 to 1 |
+| `Stop` | no | string / string[] | — | Stop sequences |
+| `Tools` | no | `IReadOnlyList<ChatTool>` | — | Function tools |
+| `ToolChoice` | no | string / `ChatToolChoice` | — | `auto` / `none` / `required` / function |
+| `ResponseFormat` | no | string / `ChatResponseFormat` | — | `json_object` / `json_schema` |
+| `N` | no | int? | 1 | Number of choices |
+| `Seed` | no | int? | — | Deterministic seed |
+| `SessionId` | no | string? | — | Conversation id for custom models |
 
 ### Basic usage
 
@@ -188,6 +198,61 @@ var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(null, messages
 ```csharp
 var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(
     "rodiumai/smart", [ChatMessage.User("Summarize RODI credits.")]));
+```
+
+### Vision (multimodal)
+
+```csharp
+var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(
+    "openai/gpt-4o",
+    [ChatMessage.User(
+        [new ChatTextPart("What is in this image?"),
+         ChatMessage.UserImage("https://example.com/photo.jpg", detail: "high")])]));
+```
+
+### Tool calling
+
+```csharp
+var tools = new[] { new ChatTool("get_weather", "Get weather for a city",
+    JsonDocument.Parse("{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}}}").RootElement) };
+
+var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(
+    "openai/gpt-4o", [ChatMessage.User("Weather in Cotonou?")],
+    Tools: tools, ToolChoice: "auto"));
+```
+
+### Structured JSON output
+
+```csharp
+var r = await client.Chat.CompleteAsync(new ChatCompletionRequest(
+    "openai/gpt-4o", [ChatMessage.User("Return {name, age} as JSON.")],
+    ResponseFormat: "json_object"));
+```
+
+### Three call styles
+
+```csharp
+// Flat
+var a = await client.CompleteAsync("Hello", model: "openai/gpt-4o");
+
+// Fluent (immutable builder)
+var b = await client.WithModel("openai/gpt-4o")
+                    .WithTemperature(0.2)
+                    .WithMaxTokens(256)
+                    .CompleteAsync("Hello");
+
+// OpenAI-style nested
+var c = await client.Chat.Completions.CreateAsync(
+    new ChatCompletionRequest("openai/gpt-4o", [ChatMessage.User("Hello")]));
+```
+
+### Enriched response (0.3.0)
+
+```csharp
+var r = await client.Chat.CompleteAsync("Hello");
+Console.WriteLine(r.CostRodi);   // null today (gateway does not return RODI amount)
+Console.WriteLine(r.Routing);    // non-null only for smart aliases
+Console.WriteLine(r.Raw);        // full JSON envelope as JsonElement?
 ```
 
 ## Streaming
@@ -279,7 +344,18 @@ foreach (var m in models)
     Console.WriteLine($"{m.Id} ({m.Provider})");
 ```
 
-Each `ModelInfo` exposes `Id`, `Provider` (from `rodiumai_provider.name`, fallback `"unknown"`) and `DisplayName`.
+Each `ModelInfo` exposes `Id`, `Provider`, `DisplayName`, plus (0.3.0) `Object`, `Created`, `OwnedBy`, `ProviderSlug`, `Description`, `SortOrder`, `Pricing` (`ModelPricing`), `Capabilities` (`ModelCapabilities`), `Tier` (`ModelTier`), `Status`, `UnavailableMessage`, `RateLimits` (`ModelRateLimits`), `Kind`, `Profile`.
+
+```csharp
+var model = await client.Models.GetAsync("openai/gpt-4o");
+Console.WriteLine(model.Capabilities?.SupportsVision);
+
+var coding = await client.Models.ListCodingAsync();
+var wallet = await client.Wallet.GetAsync();
+Console.WriteLine(wallet.BalanceRodi);
+
+var pricing = await client.Pricing.GetAsync("openai/gpt-4o");
+```
 
 ## Error handling
 
@@ -287,12 +363,15 @@ See [rodiumai.io/docs/api/errors](https://www.rodiumai.io/docs/api/errors).
 
 | HTTP | Exception | `ErrorCode` |
 |---|---|---|
-| 401 / 403 | `RodiumAiAuthenticationException` | `invalid_api_key` / `permission_denied` |
-| 402 | `RodiumAiException` | `insufficient_balance` |
-| 404 | `RodiumAiException` | `model_not_found` |
+| 400 | `RodiumAiInvalidRequestException` | `missing_model`, `invalid_value`, … (`Param` points at the offending field) |
+| 401 | `RodiumAiAuthenticationException` | `invalid_api_key` |
+| 402 | `RodiumAiInsufficientBalanceException` | `insufficient_balance` |
+| 403 | `RodiumAiPermissionException` | `insufficient_scope`, `model_not_allowed`, `api_key_quota_exceeded`, `smart_pool_empty` |
+| 404 | `RodiumAiModelNotFoundException` | `model_not_found`, `profile_empty` |
 | 429 | `RodiumAiRateLimitException` | `rate_limit_exceeded` (use `RetryAfter`) |
-| 5xx | `RodiumAiException` | `internal_error` / `service_unavailable` |
-| In-band stream error | `RodiumAiException` / `RodiumAiRateLimitException` | `provider_unavailable`, `rate_limit_exceeded`, … (HTTP status is `200`; `StatusCode` is `null` or `429` for `rate_limit_exceeded`) |
+| 5xx | `RodiumAiException` | `internal_error` / `service_unavailable` / … |
+| Timeout | `RodiumAiTimeoutException` | `timeout` (`Elapsed`) |
+| In-band stream error | `RodiumAiException` / `RodiumAiRateLimitException` / `RodiumAiInvalidRequestException` / … | `provider_unavailable`, `rate_limit_exceeded`, … (HTTP status is `200`; `StatusCode` is `null` or `429` for `rate_limit_exceeded`) |
 
 ```csharp
 using RodiumAi.Domain;
@@ -393,9 +472,10 @@ RodiumAi.Domain  (entities, exceptions, no dependencies)
 
 ## Roadmap
 
-Version 0.2.0 covers chat, SSE streaming, retries and the model catalogue. Planned evolutions:
+Version 0.3.0 covers chat, SSE streaming, retries, the enriched model catalogue, wallet, pricing, advanced chat fields, vision and three call styles. Planned evolutions:
 
-- Embeddings, images, video, audio, Anthropic messages, responses, wallet and pricing, usage metrics.
+- Embeddings, images, video, audio (0.4.0).
+- Anthropic messages, responses, network integration tests (0.5.0).
 
 The architecture (capability-based ports, `IHttpClientFactory`, resource-based surface, extensible records) is already designed to absorb these additions without breaking the public API.
 

@@ -122,7 +122,7 @@ public class RodiumAiHttpClientTests
         var req = handler.LastRequest!;
         Assert.Equal(HttpMethod.Post, req.Method);
         Assert.Contains("Authorization", req.Headers.ToString());
-        Assert.Equal("dotnet/0.2.0", req.Headers.GetValues("X-RodiumAI-SDK").First());
+        Assert.Equal("dotnet/0.3.0", req.Headers.GetValues("X-RodiumAI-SDK").First());
         Assert.True(req.Headers.Contains("X-Request-ID"));
         Assert.Contains("\"max_tokens\":5", handler.LastRequestBody);
         Assert.Contains("\"temperature\":0.5", handler.LastRequestBody);

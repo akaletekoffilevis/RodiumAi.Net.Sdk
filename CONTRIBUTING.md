@@ -24,4 +24,4 @@ CI must be green before merge. Comments should be targeted and constructive.
 
 ## Versioning
 
-SemVer. Current version `0.2.0`; public APIs are additive and backwards compatible within `0.x`.
+SemVer. Current version `0.3.0`; public APIs are additive and backwards compatible within `0.x`.

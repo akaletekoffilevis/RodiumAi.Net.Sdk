@@ -19,7 +19,11 @@ public static class RodiumAiServiceCollectionExtensions
         services.AddRodiumAiInfrastructure();
         services.AddSingleton<RodiumAiClient>(sp => new RodiumAiClient(
             sp.GetRequiredService<CompleteChatUseCase>(),
-            sp.GetRequiredService<ListModelsUseCase>()));
+            sp.GetRequiredService<ListModelsUseCase>(),
+            sp.GetRequiredService<GetWalletUseCase>(),
+            sp.GetRequiredService<GetPricingUseCase>(),
+            sp.GetRequiredService<GetModelUseCase>(),
+            sp.GetRequiredService<ListCodingModelsUseCase>()));
         return services;
     }
 }
