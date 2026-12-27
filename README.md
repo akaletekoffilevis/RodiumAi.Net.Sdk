@@ -19,6 +19,7 @@
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Quick start](#quick-start)
+- [Dependency injection](#dependency-injection)
 - [Chat completions](#chat-completions)
 - [Streaming](#streaming)
 - [Retries and backoff](#retries-and-backoff)
@@ -81,7 +82,7 @@ using var client = new RodiumAiClient(o =>
 | `RetryBaseDelay` | — | 1 s | Base delay for exponential backoff |
 | `RetryMaxDelay` | — | 60 s | Cap for backoff and `Retry-After` |
 
-Never commit API keys or `.env` files.
+Never commit API keys or `.env` files. For local development, store the key with `dotnet user-secrets set RODIUMAI_API_KEY rd_sk_...`; in production, inject it through your host's secret store or environment variables.
 
 ## Quick start
 
@@ -92,6 +93,57 @@ using var client = new RodiumAiClient(o => o.ApiKey = "rd_sk_...");
 
 var response = await client.Chat.CompleteAsync("Explain RODI credits in one sentence.");
 Console.WriteLine(response.Content);
+```
+
+`RodiumAiClient` is `IDisposable`: in a short-lived console app use `using var`; in an ASP.NET Core app register it with dependency injection instead (below). You can also pass your own `HttpClient`:
+
+```csharp
+using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+using var client = new RodiumAiClient(http, new RodiumAiOptions { ApiKey = "rd_sk_..." });
+```
+
+## Dependency injection
+
+`AddRodiumAi` registers `RodiumAiOptions`, the HTTP transport (`IHttpClientFactory`), the use cases, and a singleton `RodiumAiClient`:
+
+```csharp
+// Program.cs
+using RodiumAi.Sdk;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddRodiumAi(o =>
+{
+    o.ApiKey = builder.Configuration["RODIUMAI_API_KEY"]; // or leave unset to read the env var
+    o.DefaultModel = "openai/gpt-4o";
+    o.MaxRetries = 2;
+});
+
+var app = builder.Build();
+
+app.MapPost("/ask", async (string prompt, RodiumAiClient client, CancellationToken ct) =>
+{
+    var result = await client.Chat.CompleteAsync(prompt, cancellationToken: ct);
+    return Results.Ok(new { result.Content, result.Usage });
+});
+
+app.MapPost("/ask/stream", async (string prompt, RodiumAiClient client, HttpResponse response, CancellationToken ct) =>
+{
+    response.ContentType = "text/plain; charset=utf-8";
+    await foreach (var chunk in client.Chat.CompleteStreamAsync(prompt, cancellationToken: ct))
+    {
+        if (chunk.Content is { } text)
+            await response.WriteAsync(text, ct);
+    }
+});
+
+app.Run();
+```
+
+To customise the underlying `HttpClient` (proxy, extra headers, logging handlers), configure the typed client named `"RodiumAiHttpClient"` after `AddRodiumAi`:
+
+```csharp
+builder.Services.AddHttpClient("RodiumAiHttpClient")
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { /* ... */ });
 ```
 
 ## Chat completions
@@ -168,6 +220,37 @@ await foreach (var chunk in client.Chat.CompleteStreamAsync(new ChatCompletionRe
 - The last chunk before `[DONE]` carries token counts in `Usage` with `Content == null` and an empty `choices` array on the wire.
 - Errors that occur after the stream has started arrive in-band as an `error` event and throw `RodiumAiException` (or `RodiumAiRateLimitException` for `rate_limit_exceeded`). They are not retried because generation has already started.
 - Dispose the enumeration early (or cancel its `CancellationToken`) to stop generation; you are billed for delivered output.
+- Some reasoning models stay silent before the first token. Set `o.Timeout = TimeSpan.FromMinutes(5)` (or higher) when streaming long generations.
+
+### Collect the full text
+
+```csharp
+var text = new StringBuilder();
+ChatUsage? usage = null;
+
+await foreach (var chunk in client.Chat.CompleteStreamAsync("Summarize RODI credits."))
+{
+    if (chunk.Content is { } delta) text.Append(delta);
+    if (chunk.Usage is not null) usage = chunk.Usage;
+}
+
+Console.WriteLine($"{text}\nTotal tokens: {usage?.TotalTokens}");
+```
+
+### Stop early or cancel
+
+```csharp
+using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+var written = 0;
+
+await foreach (var chunk in client.Chat.CompleteStreamAsync("Write a long story.", cancellationToken: cts.Token))
+{
+    if (chunk.Content is not { } delta) continue;
+    Console.Write(delta);
+    written += delta.Length;
+    if (written > 500) break; // disposes the HTTP response and stops generation
+}
+```
 
 ## Retries and backoff
 
@@ -228,6 +311,8 @@ catch (RodiumAiException ex)
     Console.WriteLine($"{ex.StatusCode} {ex.ErrorCode} {ex.RequestId}");
 }
 ```
+
+Transient `429` and `5xx` responses are retried automatically before an exception reaches your code (see [Retries and backoff](#retries-and-backoff)); `RetryAfter` is available when retries are disabled (`MaxRetries = 0`), exhausted, or reported in-band during a stream.
 
 The API key never appears in messages, `ToString()` or serialization. Network failures and timeouts are wrapped in `RodiumAiException`; explicit cancellation via `CancellationToken` is propagated as-is.
 
