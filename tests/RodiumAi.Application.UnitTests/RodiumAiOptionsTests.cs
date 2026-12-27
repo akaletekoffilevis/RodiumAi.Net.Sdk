@@ -66,4 +66,18 @@ public class RodiumAiOptionsTests
         Assert.Equal(TimeSpan.FromSeconds(60), defaults.RetryMaxDelay);
         defaults.Validate();
     }
+
+    [Fact]
+    public void StreamTimeout_defaults_to_10_minutes()
+    {
+        var opts = new RodiumAiOptions { ApiKey = "rd_sk_test" };
+        Assert.Equal(TimeSpan.FromMinutes(10), opts.StreamTimeout);
+    }
+
+    [Fact]
+    public void StreamTimeout_must_be_positive()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            new RodiumAiOptions { ApiKey = "rd_sk_test", StreamTimeout = TimeSpan.Zero }.Validate());
+    }
 }

@@ -23,6 +23,8 @@ public sealed class RodiumAiOptions
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
 
+    public TimeSpan StreamTimeout { get; set; } = TimeSpan.FromMinutes(10);
+
     public int MaxRetries { get; set; } = 2;
 
     public TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromSeconds(1);
@@ -44,6 +46,9 @@ public sealed class RodiumAiOptions
 
         if (Timeout <= TimeSpan.Zero)
             throw new InvalidOperationException("Timeout doit etre strictement positif.");
+
+        if (StreamTimeout <= TimeSpan.Zero)
+            throw new InvalidOperationException("StreamTimeout doit etre strictement positif.");
 
         if (MaxRetries < 0)
             throw new InvalidOperationException("MaxRetries ne peut pas etre negatif.");
