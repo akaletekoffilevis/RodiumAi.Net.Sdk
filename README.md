@@ -218,7 +218,7 @@ await foreach (var chunk in client.Chat.CompleteStreamAsync(new ChatCompletionRe
 
 - `ChatCompletionChunk` carries `Id`, `Model`, `Content` (the delta text), `FinishReason` and `Usage`.
 - The last chunk before `[DONE]` carries token counts in `Usage` with `Content == null` and an empty `choices` array on the wire.
-- Errors that occur after the stream has started arrive in-band as an `error` event and throw `RodiumAiException` (or `RodiumAiRateLimitException` for `rate_limit_exceeded`). They are not retried because generation has already started.
+- Errors that occur after the stream has started arrive in-band as an `error` event and throw `RodiumAiException` (`StatusCode == null`) or `RodiumAiRateLimitException` (`StatusCode == 429`, `RetryAfter == null`) for `rate_limit_exceeded`. They are not retried because generation has already started.
 - Dispose the enumeration early (or cancel its `CancellationToken`) to stop generation; you are billed for delivered output.
 - Some reasoning models stay silent before the first token. Set `o.Timeout = TimeSpan.FromMinutes(5)` (or higher) when streaming long generations.
 
@@ -259,7 +259,7 @@ await foreach (var chunk in client.Chat.CompleteStreamAsync("Write a long story.
 - **Retryable:** `429` (wait for `Retry-After`, capped by `RetryMaxDelay`, plus jitter) and `5xx` (exponential backoff with jitter, capped by `RetryMaxDelay`).
 - **Not retryable:** all other `4xx` (bad request, auth, balance, quota), network errors, timeouts and caller cancellation. In-band stream errors are not retried either.
 - `MaxRetries` defaults to `2` (three attempts total); set it to `0` to disable retries. The same `X-Request-ID` is kept across attempts.
-- Retries apply to `POST` requests, so a response may be delivered more than once if a transient failure happens after the gateway processed it. Use a unique request id in your own logs for correlation.
+- Retries apply to both `GET` and `POST` requests. For `POST`, a response may be delivered more than once if a transient failure happens after the gateway processed it; use a unique request id in your own logs for correlation.
 
 ```csharp
 using var client = new RodiumAiClient(o =>
@@ -292,7 +292,7 @@ See [rodiumai.io/docs/api/errors](https://www.rodiumai.io/docs/api/errors).
 | 404 | `RodiumAiException` | `model_not_found` |
 | 429 | `RodiumAiRateLimitException` | `rate_limit_exceeded` (use `RetryAfter`) |
 | 5xx | `RodiumAiException` | `internal_error` / `service_unavailable` |
-| In-band stream error | `RodiumAiException` / `RodiumAiRateLimitException` | `provider_unavailable`, `rate_limit_exceeded`, … (`StatusCode` is `null`) |
+| In-band stream error | `RodiumAiException` / `RodiumAiRateLimitException` | `provider_unavailable`, `rate_limit_exceeded`, … (HTTP status is `200`; `StatusCode` is `null` or `429` for `rate_limit_exceeded`) |
 
 ```csharp
 using RodiumAi.Domain;
@@ -314,7 +314,7 @@ catch (RodiumAiException ex)
 
 Transient `429` and `5xx` responses are retried automatically before an exception reaches your code (see [Retries and backoff](#retries-and-backoff)); `RetryAfter` is available when retries are disabled (`MaxRetries = 0`), exhausted, or reported in-band during a stream.
 
-The API key never appears in messages, `ToString()` or serialization. Network failures and timeouts are wrapped in `RodiumAiException`; explicit cancellation via `CancellationToken` is propagated as-is.
+The API key never appears in messages, `ToString()` or serialization. Network failures, timeouts and non-SSE 200 responses are wrapped in `RodiumAiException`; explicit cancellation via `CancellationToken` is propagated as-is.
 
 ## SDK reference
 
@@ -356,7 +356,7 @@ export RODIUMAI_API_KEY=rd_sk_dev_...
 dotnet test
 ```
 
-xUnit suite with a fake `HttpMessageHandler`: no real network calls. 52 tests covering validation, DTO mapping, SSE parsing, retry/backoff, error translation and DI composition.
+xUnit suite with a fake `HttpMessageHandler`: no real network calls. 57 tests covering validation, DTO mapping, SSE parsing, retry/backoff, error translation and DI composition.
 
 ## Architecture
 

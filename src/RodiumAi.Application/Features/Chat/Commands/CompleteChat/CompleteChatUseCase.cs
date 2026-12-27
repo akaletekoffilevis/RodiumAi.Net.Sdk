@@ -2,13 +2,20 @@ namespace RodiumAi.Application;
 
 using RodiumAi.Domain;
 
-public sealed class CompleteChatUseCase(IChatCompletionClient client, RodiumAiOptions options)
+public sealed class CompleteChatUseCase(
+    IChatCompletionClient client,
+    RodiumAiOptions options,
+    IChatStreamingClient? streamingClient = null)
 {
     public async Task<ChatCompletion> ExecuteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default) =>
         await client.CompleteAsync(ValidateAndNormalize(request), cancellationToken).ConfigureAwait(false);
 
-    public IAsyncEnumerable<ChatCompletionChunk> StreamAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default) =>
-        client.StreamAsync(ValidateAndNormalize(request), cancellationToken);
+    public IAsyncEnumerable<ChatCompletionChunk> StreamAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default)
+    {
+        var streaming = streamingClient ?? throw new InvalidOperationException(
+            "Le port de streaming IChatStreamingClient n'est pas configure.");
+        return streaming.StreamAsync(ValidateAndNormalize(request), cancellationToken);
+    }
 
     private ChatCompletionRequest ValidateAndNormalize(ChatCompletionRequest request)
     {

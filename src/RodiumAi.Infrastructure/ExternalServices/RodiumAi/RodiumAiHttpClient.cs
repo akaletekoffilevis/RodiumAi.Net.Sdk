@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
@@ -32,6 +33,8 @@ internal sealed class RodiumAiHttpClient
     }
 
     internal Func<int, RodiumAiException, TimeSpan>? RetryDelayProvider { get; set; }
+
+    internal string? LastRequestId { get; private set; }
 
     public async Task<TResponse> SendAsync<TResponse>(
         HttpMethod method,
@@ -75,22 +78,64 @@ internal sealed class RodiumAiHttpClient
         using var response = await SendWithRetryAsync(
             method, path, body, HttpCompletionOption.ResponseHeadersRead, requestId, cancellationToken).ConfigureAwait(false);
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var reader = new StreamReader(stream);
+        LastRequestId = GetHeader(response.Headers, "X-Request-ID") ?? requestId;
+        if (!string.Equals(response.Content.Headers.ContentType?.MediaType, "text/event-stream", StringComparison.OrdinalIgnoreCase))
+            throw new RodiumAiException(response.StatusCode,
+                "Le flux SSE de l'API RodiumAI est invalide (Content-Type: text/event-stream attendu).",
+                "invalid_content_type", LastRequestId);
 
-        while (true)
+        var stream = await ReadStreamSafeAsync(response.Content, cancellationToken).ConfigureAwait(false);
+        await using (stream.ConfigureAwait(false))
+        using (var reader = new StreamReader(stream))
         {
-            var line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
-            if (line is null) yield break;
+            while (true)
+            {
+                var line = await ReadLineSafeAsync(reader, cancellationToken).ConfigureAwait(false);
+                if (line is null) yield break;
 
-            var trimmed = line.TrimStart();
-            if (!trimmed.StartsWith("data:", StringComparison.Ordinal)) continue;
+                var trimmed = line.TrimStart();
+                if (!trimmed.StartsWith("data:", StringComparison.Ordinal)) continue;
 
-            var payload = trimmed["data:".Length..].Trim();
-            if (payload == "[DONE]") yield break;
-            if (payload.Length == 0) continue;
+                var payload = trimmed["data:".Length..].Trim();
+                if (payload == "[DONE]") yield break;
+                if (payload.Length == 0) continue;
 
-            yield return payload;
+                yield return payload;
+            }
+        }
+    }
+
+    private async Task<Stream> ReadStreamSafeAsync(HttpContent content, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or HttpRequestException)
+        {
+            throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
+                "network_error", LastRequestId, ex);
+        }
+    }
+
+    private async Task<string?> ReadLineSafeAsync(StreamReader reader, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ex.Message, ex, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new RodiumAiException(null, "La requete a expire (timeout).", "timeout", LastRequestId);
+        }
+        catch (Exception ex) when (ex is IOException or HttpRequestException)
+        {
+            throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
+                "network_error", LastRequestId, ex);
         }
     }
 
@@ -188,7 +233,9 @@ internal sealed class RodiumAiHttpClient
         var raw = values.FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(raw) &&
             double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) &&
-            seconds >= 0)
+            double.IsFinite(seconds) &&
+            seconds >= 0 &&
+            seconds <= TimeSpan.MaxValue.TotalSeconds)
         {
             return TimeSpan.FromSeconds(seconds);
         }

@@ -7,7 +7,7 @@ using RodiumAi.Infrastructure.Dtos;
 
 namespace RodiumAi.Infrastructure;
 
-internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompletionClient
+internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompletionClient, IChatStreamingClient
 {
     public async Task<ChatCompletion> CompleteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default)
     {
@@ -54,7 +54,7 @@ internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompl
             }
 
             if (chunk?.Error is not null)
-                throw RodiumAiHttpClient.MapStreamError(payload, chunk.Error.RequestId);
+                throw RodiumAiHttpClient.MapStreamError(payload, chunk.Error.RequestId ?? http.LastRequestId);
 
             if (chunk is null) continue;
 

@@ -16,6 +16,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Package description and README examples in English; corrected chat parameter documentation.
+- Streaming lives behind a separate `IChatStreamingClient` port so `IChatCompletionClient` and the `CompleteChatUseCase` constructor remain source-compatible with 0.1.0.
+- SSE responses must declare `Content-Type: text/event-stream`; malformed `Retry-After` headers are ignored safely.
 - `X-RodiumAI-SDK` header now reports `dotnet/0.2.0`.
 
 ## [0.1.0] - 2026-12-26

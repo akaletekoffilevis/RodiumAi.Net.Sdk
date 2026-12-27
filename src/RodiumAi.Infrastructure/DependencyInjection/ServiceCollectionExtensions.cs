@@ -9,6 +9,7 @@ internal static class RodiumAiInfrastructureExtensions
     {
         services.AddHttpClient<RodiumAiHttpClient>();
         services.AddTransient<IChatCompletionClient, ChatCompletionClient>();
+        services.AddTransient<IChatStreamingClient, ChatCompletionClient>();
         services.AddTransient<IModelCatalog, ModelCatalog>();
         services.AddTransient<CompleteChatUseCase>();
         services.AddTransient<ListModelsUseCase>();

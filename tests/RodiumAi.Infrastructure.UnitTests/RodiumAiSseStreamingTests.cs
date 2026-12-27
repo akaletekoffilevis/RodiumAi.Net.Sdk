@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using RodiumAi.Application;
 using RodiumAi.Domain;
@@ -140,10 +141,65 @@ public class RodiumAiSseStreamingTests
     }
 
     [Fact]
+    public async Task StreamAsync_uses_response_request_id_when_inband_error_omits_it()
+    {
+        var sse = "data: {\"error\":{\"message\":\"provider down\",\"code\":\"provider_unavailable\"}}\ndata: [DONE]\n";
+        var response = StubResponses.Sse(sse, new() { ["X-Request-ID"] = "req-sse-1" });
+        var http = new RodiumAiHttpClient(new HttpClient(new StubHttpMessageHandler(_ => response)), Options());
+        var client = new ChatCompletionClient(http);
+
+        var ex = await Assert.ThrowsAsync<RodiumAiException>(async () =>
+        {
+            await foreach (var _ in client.StreamAsync(Request())) { }
+        });
+        Assert.Equal("req-sse-1", ex.RequestId);
+    }
+
+    [Fact]
+    public async Task SendStreamAsync_rejects_non_sse_content_type()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"error\":\"unexpected\"}", Encoding.UTF8,
+                MediaTypeHeaderValue.Parse("application/json")),
+        };
+        response.Headers.TryAddWithoutValidation("X-Request-ID", "req-bad-type");
+        var http = new RodiumAiHttpClient(new HttpClient(new StubHttpMessageHandler(_ => response)), Options());
+
+        var ex = await Assert.ThrowsAsync<RodiumAiException>(async () =>
+        {
+            await foreach (var _ in http.SendStreamAsync(HttpMethod.Post, "chat/completions", new { Stream = true })) { }
+        });
+        Assert.Equal("invalid_content_type", ex.ErrorCode);
+        Assert.Equal("req-bad-type", ex.RequestId);
+    }
+
+    [Fact]
+    public async Task SendStreamAsync_wraps_midstream_io_error_as_network_exception()
+    {
+        var stream = new FailingStream(Encoding.UTF8.GetBytes("data: {\"choices\":[{\"delta\":{\"content\":\"A\"}}]}\n"));
+        var content = new StreamContent(stream);
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("text/event-stream");
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        var http = new RodiumAiHttpClient(new HttpClient(handler), Options());
+
+        var payloads = new List<string>();
+        var ex = await Assert.ThrowsAsync<RodiumAiException>(async () =>
+        {
+            await foreach (var payload in http.SendStreamAsync(HttpMethod.Post, "chat/completions", new { Stream = true }))
+                payloads.Add(payload);
+        });
+        Assert.Single(payloads);
+        Assert.Equal("network_error", ex.ErrorCode);
+    }
+
+    [Fact]
     public async Task SendStreamAsync_disposes_response_on_early_break()
     {
         var stream = new TrackingStream(Encoding.UTF8.GetBytes("data: {\"choices\":[{\"delta\":{\"content\":\"A\"}}]}\ndata: [DONE]\n"));
-        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(stream) });
+        var content = new StreamContent(stream);
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("text/event-stream");
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
         var http = new RodiumAiHttpClient(new HttpClient(handler), Options());
 
         await foreach (var _ in http.SendStreamAsync(HttpMethod.Post, "chat/completions", new { Stream = true }))
@@ -160,6 +216,31 @@ public class RodiumAiSseStreamingTests
         {
             Disposed = true;
             base.Dispose(disposing);
+        }
+    }
+
+    private sealed class FailingStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        private bool _delivered;
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (!_delivered)
+            {
+                _delivered = true;
+                return await base.ReadAsync(buffer, cancellationToken);
+            }
+            throw new IOException("connection dropped mid-stream");
+        }
+
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            if (!_delivered)
+            {
+                _delivered = true;
+                return await base.ReadAsync(buffer, offset, count, cancellationToken);
+            }
+            throw new IOException("connection dropped mid-stream");
         }
     }
 }

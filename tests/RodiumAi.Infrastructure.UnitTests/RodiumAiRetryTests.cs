@@ -153,6 +153,21 @@ public class RodiumAiRetryTests
     }
 
     [Fact]
+    public async Task Does_not_overflow_on_malformed_retry_after()
+    {
+        var handler = new StubHttpMessageHandler([
+            StubResponses.Json(429, "{\"error\":{\"message\":\"slow\"}}", new() { ["Retry-After"] = "1e300" }),
+            StubResponses.Json(429, "{\"error\":{\"message\":\"slow\"}}", new() { ["Retry-After"] = "Infinity" }),
+            StubResponses.Json(200, "{}"),
+        ]);
+        var http = Client(handler, Options(maxRetries: 2));
+
+        await http.SendAsync<object>(HttpMethod.Get, "models", null);
+
+        Assert.Equal(3, handler.CallCount);
+    }
+
+    [Fact]
     public void ComputeRetryDelay_honours_retry_after_and_exponential_backoff_with_cap()
     {
         var http = new RodiumAiHttpClient(new HttpClient(), Options());
