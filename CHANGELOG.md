@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-27
+
+### Added
+- Wallet (`GET /v1/wallet`) and pricing (`GET /v1/pricing`, optional `?model=`) resources and use cases, with decimal-safe amounts.
+- Enriched model catalogue: `GET /v1/models/{id}` and `GET /v1/models/coding`; `ModelInfo` now carries pricing, capabilities, tier, rate limits, status, kind and profile.
+- Enriched chat response: optional `CostRodi`, `Routing` (smart aliases) and `Raw` (full JSON envelope); `X-RodiumAI-Routing` exposed on streaming chunks.
+- Advanced chat fields: `TopP`, `Stop`, `Tools`/`ToolChoice`, `ResponseFormat`, `N`, `Seed`, `SessionId`.
+- Multimodal vision via `ChatContentPart` (`ChatTextPart`, `ChatImageUrlPart`) and `ChatMessage.Parts`.
+- Finer typed errors: `RodiumAiInvalidRequestException` (400), `RodiumAiInsufficientBalanceException` (402), `RodiumAiPermissionException` (403), `RodiumAiModelNotFoundException` (404), `RodiumAiTimeoutException`; `Param` on `RodiumAiException`.
+- Dedicated `StreamTimeout` option (default 10 min) for SSE; JSON calls keep using `Timeout`.
+- Three call styles: flat shortcuts, immutable fluent builder (`RodiumAiChatBuilder`), OpenAI-style nested `Chat.Completions`.
+- `StreamTimeout` validation; `cost_rodi` parsed defensively when the gateway supplies it.
+
+### Changed
+- `RodiumAiHttpClient` now enforces `Timeout`/`StreamTimeout` via linked cancellation tokens and sets the underlying `HttpClient.Timeout` to infinite.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
