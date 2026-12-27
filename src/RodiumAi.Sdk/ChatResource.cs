@@ -15,4 +15,17 @@ public sealed class ChatResource(CompleteChatUseCase completeChat)
 
     public Task<ChatCompletion> CompleteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default) =>
         completeChat.ExecuteAsync(request, cancellationToken);
+
+    public IAsyncEnumerable<ChatCompletionChunk> CompleteStreamAsync(
+        string prompt, string? model = null, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(prompt))
+            throw new ArgumentException("Le prompt ne peut pas etre vide.", nameof(prompt));
+        return completeChat.StreamAsync(
+            new ChatCompletionRequest(model, [ChatMessage.User(prompt)]), cancellationToken);
+    }
+
+    public IAsyncEnumerable<ChatCompletionChunk> CompleteStreamAsync(
+        ChatCompletionRequest request, CancellationToken cancellationToken = default) =>
+        completeChat.StreamAsync(request, cancellationToken);
 }

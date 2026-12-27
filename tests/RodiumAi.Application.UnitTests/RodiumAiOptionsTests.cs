@@ -49,4 +49,21 @@ public class RodiumAiOptionsTests
         var zero = new RodiumAiOptions { ApiKey = "rd_sk_test", Timeout = TimeSpan.Zero };
         Assert.Throws<InvalidOperationException>(() => zero.Validate());
     }
+
+    [Fact]
+    public void Options_validate_rejects_invalid_retry_settings()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            new RodiumAiOptions { ApiKey = "rd_sk_test", MaxRetries = -1 }.Validate());
+        Assert.Throws<InvalidOperationException>(() =>
+            new RodiumAiOptions { ApiKey = "rd_sk_test", RetryBaseDelay = TimeSpan.Zero }.Validate());
+        Assert.Throws<InvalidOperationException>(() =>
+            new RodiumAiOptions { ApiKey = "rd_sk_test", RetryMaxDelay = TimeSpan.FromMilliseconds(100) }.Validate());
+
+        var defaults = new RodiumAiOptions { ApiKey = "rd_sk_test" };
+        Assert.Equal(2, defaults.MaxRetries);
+        Assert.Equal(TimeSpan.FromSeconds(1), defaults.RetryBaseDelay);
+        Assert.Equal(TimeSpan.FromSeconds(60), defaults.RetryMaxDelay);
+        defaults.Validate();
+    }
 }

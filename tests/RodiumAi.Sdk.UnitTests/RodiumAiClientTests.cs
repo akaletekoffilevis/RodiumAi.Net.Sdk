@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,5 +58,56 @@ public class RodiumAiClientTests
         var models = await client.Models.ListAsync();
         Assert.Single(models);
         Assert.Equal("OpenAI", models[0].Provider);
+    }
+
+    [Fact]
+    public async Task Client_Chat_CompleteStreamAsync_yields_chunks_including_final_usage()
+    {
+        var sse = string.Join("\n",
+            "data: {\"id\":\"c1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hel\"},\"finish_reason\":null}]}",
+            "data: {\"id\":\"c1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"lo\"},\"finish_reason\":\"stop\"}]}",
+            "data: {\"id\":\"c1\",\"choices\":[],\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":2,\"total_tokens\":4}}",
+            "data: [DONE]",
+            "");
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(sse, Encoding.UTF8, MediaTypeHeaderValue.Parse("text/event-stream")),
+        });
+        using var client = new RodiumAiClient(new HttpClient(handler), Options());
+
+        var chunks = new List<ChatCompletionChunk>();
+        await foreach (var chunk in client.Chat.CompleteStreamAsync("Hi"))
+            chunks.Add(chunk);
+
+        Assert.Equal(3, chunks.Count);
+        Assert.Equal("Hel", chunks[0].Content);
+        Assert.Equal("lo", chunks[1].Content);
+        Assert.Equal("stop", chunks[1].FinishReason);
+        Assert.Null(chunks[2].Content);
+        Assert.Equal(4, chunks[2].Usage!.TotalTokens);
+        Assert.Contains("\"stream\":true", handler.LastRequestBody);
+        Assert.Contains("\"model\":\"openai/gpt-4o\"", handler.LastRequestBody);
+    }
+
+    [Fact]
+    public async Task Client_Chat_CompleteStreamAsync_request_overload_validates_eagerly()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("data: [DONE]\n", Encoding.UTF8, MediaTypeHeaderValue.Parse("text/event-stream")),
+        });
+        using var client = new RodiumAiClient(new HttpClient(handler), Options());
+
+        Assert.Throws<ArgumentException>(() => client.Chat.CompleteStreamAsync("  "));
+        Assert.Throws<ArgumentOutOfRangeException>(() => client.Chat.CompleteStreamAsync(
+            new ChatCompletionRequest("openai/gpt-4o", [ChatMessage.User("hi")], Temperature: 3)));
+        Assert.Equal(0, handler.CallCount);
+
+        await foreach (var _ in client.Chat.CompleteStreamAsync(
+            new ChatCompletionRequest("anthropic/claude-3-5-sonnet", [ChatMessage.User("hi")], MaxTokens: 12))) { }
+
+        Assert.Contains("\"model\":\"anthropic/claude-3-5-sonnet\"", handler.LastRequestBody);
+        Assert.Contains("\"max_tokens\":12", handler.LastRequestBody);
+        Assert.Contains("\"stream\":true", handler.LastRequestBody);
     }
 }

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <RootNamespace>RodiumAi.Sdk</RootNamespace>
     <PackageId>RodiumAi.Sdk</PackageId>
-    <Description>SDK .NET non officiel pour l'API RodiumAI (chat, modeles, erreurs typees).</Description>
+    <Description>Unofficial .NET SDK for the RodiumAI API (chat completions, SSE streaming, retries, model catalogue, typed errors).</Description>
     <PackageTags>rodiumai;ai;gpt;claude;gemini;deepseek</PackageTags>
     <IsPackable>true</IsPackable>
   </PropertyGroup>

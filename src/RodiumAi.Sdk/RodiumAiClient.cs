@@ -44,7 +44,7 @@ public sealed class RodiumAiClient : IDisposable
         var rodiumHttp = new RodiumAiHttpClient(client, options);
         var chatClient = new ChatCompletionClient(rodiumHttp);
         var catalog = new ModelCatalog(rodiumHttp);
-        _completeChat = new CompleteChatUseCase(chatClient, options);
+        _completeChat = new CompleteChatUseCase(chatClient, options, chatClient);
         _listModels = new ListModelsUseCase(catalog);
         _ownedHttpClient = owned;
         Chat = new ChatResource(_completeChat);
