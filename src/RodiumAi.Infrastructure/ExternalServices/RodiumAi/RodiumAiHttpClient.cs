@@ -26,7 +26,7 @@ internal sealed class RodiumAiHttpClient
             throw new InvalidOperationException("BaseUrl doit etre une URL HTTPS (http://localhost autorise).");
 
         _httpClient.BaseAddress = uri;
-        _httpClient.Timeout = _options.Timeout;
+        _httpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _options.ResolveApiKey());
         _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.3.0");
@@ -36,36 +36,68 @@ internal sealed class RodiumAiHttpClient
 
     internal string? LastRequestId { get; private set; }
 
+    internal RoutingInfo? LastRouting { get; private set; }
+
+    internal string? LastSelectedModel { get; private set; }
+
     public async Task<TResponse> SendAsync<TResponse>(
         HttpMethod method,
         string path,
         object? body,
         CancellationToken cancellationToken = default)
     {
+        var (value, _) = await SendWithRawAsync<TResponse>(method, path, body, cancellationToken).ConfigureAwait(false);
+        return value;
+    }
+
+    public async Task<(TResponse Value, JsonElement Raw)> SendWithRawAsync<TResponse>(
+        HttpMethod method,
+        string path,
+        object? body,
+        CancellationToken cancellationToken = default)
+    {
         var requestId = Guid.NewGuid().ToString("N");
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(_options.Timeout);
+
         using var response = await SendWithRetryAsync(
-            method, path, body, HttpCompletionOption.ResponseContentRead, requestId, cancellationToken).ConfigureAwait(false);
+            method, path, body, HttpCompletionOption.ResponseContentRead, requestId, cts.Token).ConfigureAwait(false);
 
         var responseRequestId = GetHeader(response.Headers, "X-Request-ID");
-        var content = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
 
         if (string.IsNullOrWhiteSpace(content))
             throw new RodiumAiException(response.StatusCode, "Reponse vide de l'API RodiumAI.", "empty_response", responseRequestId ?? requestId);
 
-        TResponse? parsed;
+        JsonDocument document;
         try
         {
-            parsed = JsonSerializer.Deserialize<TResponse>(content, RodiumAiJson.Options);
+            document = JsonDocument.Parse(content);
         }
         catch (JsonException ex)
         {
             throw new RodiumAiException(response.StatusCode, "Reponse JSON invalide de l'API RodiumAI.", "invalid_json", responseRequestId ?? requestId, ex);
         }
 
-        if (parsed is null)
-            throw new RodiumAiException(response.StatusCode, "Reponse vide de l'API RodiumAI.", "empty_response", responseRequestId ?? requestId);
+        using (document)
+        {
+            var raw = document.RootElement.Clone();
 
-        return parsed;
+            TResponse? parsed;
+            try
+            {
+                parsed = document.RootElement.Deserialize<TResponse>(RodiumAiJson.Options);
+            }
+            catch (JsonException ex)
+            {
+                throw new RodiumAiException(response.StatusCode, "Reponse JSON invalide de l'API RodiumAI.", "invalid_json", responseRequestId ?? requestId, ex);
+            }
+
+            if (parsed is null)
+                throw new RodiumAiException(response.StatusCode, "Reponse vide de l'API RodiumAI.", "empty_response", responseRequestId ?? requestId);
+
+            return (parsed, raw);
+        }
     }
 
     public async IAsyncEnumerable<string> SendStreamAsync(
@@ -75,22 +107,69 @@ internal sealed class RodiumAiHttpClient
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var requestId = Guid.NewGuid().ToString("N");
-        using var response = await SendWithRetryAsync(
-            method, path, body, HttpCompletionOption.ResponseHeadersRead, requestId, cancellationToken).ConfigureAwait(false);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(_options.StreamTimeout);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await SendWithRetryAsync(
+                method, path, body, HttpCompletionOption.ResponseHeadersRead, requestId, cts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new RodiumAiTimeoutException(_options.StreamTimeout, requestId);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
 
         LastRequestId = GetHeader(response.Headers, "X-Request-ID") ?? requestId;
+        LastRouting = RoutingInfo.FromString(GetHeader(response.Headers, "X-RodiumAI-Routing"));
+        LastSelectedModel = GetHeader(response.Headers, "X-RodiumAI-Selected-Model");
+
         if (!string.Equals(response.Content.Headers.ContentType?.MediaType, "text/event-stream", StringComparison.OrdinalIgnoreCase))
             throw new RodiumAiException(response.StatusCode,
                 "Le flux SSE de l'API RodiumAI est invalide (Content-Type: text/event-stream attendu).",
                 "invalid_content_type", LastRequestId);
 
-        var stream = await ReadStreamSafeAsync(response.Content, cancellationToken).ConfigureAwait(false);
+        Stream stream;
+        try
+        {
+            stream = await response.Content.ReadAsStreamAsync(cts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or HttpRequestException)
+        {
+            throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
+                "network_error", LastRequestId, ex);
+        }
+
         await using (stream.ConfigureAwait(false))
+        using (response)
         using (var reader = new StreamReader(stream))
         {
             while (true)
             {
-                var line = await ReadLineSafeAsync(reader, cancellationToken).ConfigureAwait(false);
+                string? line;
+                try
+                {
+                    line = await reader.ReadLineAsync(cts.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                {
+                    throw new RodiumAiTimeoutException(_options.StreamTimeout, LastRequestId);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException(cancellationToken);
+                }
+                catch (Exception ex) when (ex is IOException or HttpRequestException)
+                {
+                    throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
+                        "network_error", LastRequestId, ex);
+                }
+
                 if (line is null) yield break;
 
                 var trimmed = line.TrimStart();
@@ -102,40 +181,6 @@ internal sealed class RodiumAiHttpClient
 
                 yield return payload;
             }
-        }
-    }
-
-    private async Task<Stream> ReadStreamSafeAsync(HttpContent content, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or HttpRequestException)
-        {
-            throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
-                "network_error", LastRequestId, ex);
-        }
-    }
-
-    private async Task<string?> ReadLineSafeAsync(StreamReader reader, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
-        {
-            throw new OperationCanceledException(ex.Message, ex, cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw new RodiumAiException(null, "La requete a expire (timeout).", "timeout", LastRequestId);
-        }
-        catch (Exception ex) when (ex is IOException or HttpRequestException)
-        {
-            throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
-                "network_error", LastRequestId, ex);
         }
     }
 
@@ -195,7 +240,7 @@ internal sealed class RodiumAiHttpClient
             }
             catch (OperationCanceledException)
             {
-                throw new RodiumAiException(null, "La requete a expire (timeout).", "timeout");
+                throw new RodiumAiTimeoutException(_options.Timeout);
             }
             catch (HttpRequestException ex)
             {
@@ -249,7 +294,7 @@ internal sealed class RodiumAiHttpClient
 
     internal static RodiumAiException MapStreamError(string payload, string? requestId)
     {
-        TryExtractError(payload, out var code, out var message, out var bodyRequestId);
+        TryExtractError(payload, out var code, out var message, out var bodyRequestId, out var param);
         var finalMessage = string.IsNullOrWhiteSpace(message)
             ? "Erreur API RodiumAI dans le flux."
             : message!;
@@ -258,7 +303,7 @@ internal sealed class RodiumAiHttpClient
         if (string.Equals(code, "rate_limit_exceeded", StringComparison.OrdinalIgnoreCase))
             return new RodiumAiRateLimitException(finalMessage, null, code, finalRequestId);
 
-        return new RodiumAiException(null, finalMessage, code, finalRequestId);
+        return MapByCode(null, code, finalMessage, finalRequestId, param);
     }
 
     private static RodiumAiException MapError(
@@ -268,31 +313,63 @@ internal sealed class RodiumAiHttpClient
         string? generatedRequestId,
         TimeSpan? retryAfter)
     {
-        TryExtractError(content, out var code, out var message, out var bodyRequestId);
+        TryExtractError(content, out var code, out var message, out var bodyRequestId, out var param);
 
         var finalRequestId = responseRequestId ?? bodyRequestId ?? generatedRequestId;
         var finalMessage = string.IsNullOrWhiteSpace(message)
             ? $"Erreur API RodiumAI (HTTP {(int)statusCode})."
             : message!;
 
+        return MapByCode(statusCode, code, finalMessage, finalRequestId, param, retryAfter);
+    }
+
+    private static RodiumAiException MapByCode(
+        HttpStatusCode? statusCode,
+        string? code,
+        string finalMessage,
+        string? requestId,
+        string? param,
+        TimeSpan? retryAfter = null)
+    {
         if (statusCode == HttpStatusCode.Unauthorized || statusCode == HttpStatusCode.Forbidden)
-            return new RodiumAiAuthenticationException(statusCode, finalMessage, code, finalRequestId);
+        {
+            if (statusCode == HttpStatusCode.Forbidden)
+            {
+                if (code is "insufficient_scope" or "model_not_allowed" or "api_key_quota_exceeded" or "smart_pool_empty")
+                    return new RodiumAiPermissionException(HttpStatusCode.Forbidden, finalMessage, code, requestId, param);
+            }
+            return new RodiumAiAuthenticationException(statusCode.Value, finalMessage, code, requestId, param);
+        }
 
         if (statusCode == HttpStatusCode.TooManyRequests)
-            return new RodiumAiRateLimitException(finalMessage, retryAfter, code ?? "rate_limit_exceeded", finalRequestId);
+            return new RodiumAiRateLimitException(finalMessage, retryAfter, code ?? "rate_limit_exceeded", requestId);
 
-        return new RodiumAiException(statusCode, finalMessage, code, finalRequestId);
+        if (statusCode == HttpStatusCode.BadRequest)
+            return new RodiumAiInvalidRequestException(statusCode, finalMessage, code, requestId, param);
+
+        if (statusCode == HttpStatusCode.PaymentRequired)
+            return new RodiumAiInsufficientBalanceException(finalMessage, requestId, code);
+
+        if (statusCode == HttpStatusCode.NotFound)
+        {
+            if (code is "model_not_found" or "profile_empty")
+                return new RodiumAiModelNotFoundException(finalMessage, requestId, code);
+        }
+
+        return new RodiumAiException(statusCode, finalMessage, code, requestId, null, param);
     }
 
     private static void TryExtractError(
         string content,
         out string? code,
         out string? message,
-        out string? bodyRequestId)
+        out string? bodyRequestId,
+        out string? param)
     {
         code = null;
         message = null;
         bodyRequestId = null;
+        param = null;
 
         try
         {
@@ -304,6 +381,7 @@ internal sealed class RodiumAiHttpClient
                 if (error.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String) code = c.GetString();
                 if (code is null && error.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String) code = t.GetString();
                 if (error.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String) message = m.GetString();
+                if (error.TryGetProperty("param", out var p) && p.ValueKind == JsonValueKind.String) param = p.GetString();
                 if (error.TryGetProperty("request_id", out var er) && er.ValueKind == JsonValueKind.String) bodyRequestId = er.GetString();
             }
 
@@ -311,6 +389,8 @@ internal sealed class RodiumAiHttpClient
                 code = topCode.GetString();
             if (message is null && root.TryGetProperty("message", out var topMsg) && topMsg.ValueKind == JsonValueKind.String)
                 message = topMsg.GetString();
+            if (param is null && root.TryGetProperty("param", out var topParam) && topParam.ValueKind == JsonValueKind.String)
+                param = topParam.GetString();
             if (bodyRequestId is null && root.TryGetProperty("request_id", out var topReq) && topReq.ValueKind == JsonValueKind.String)
                 bodyRequestId = topReq.GetString();
         }
