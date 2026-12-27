@@ -4,7 +4,13 @@ using RodiumAi.Domain;
 
 public sealed class CompleteChatUseCase(IChatCompletionClient client, RodiumAiOptions options)
 {
-    public async Task<ChatCompletion> ExecuteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default)
+    public async Task<ChatCompletion> ExecuteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default) =>
+        await client.CompleteAsync(ValidateAndNormalize(request), cancellationToken).ConfigureAwait(false);
+
+    public IAsyncEnumerable<ChatCompletionChunk> StreamAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default) =>
+        client.StreamAsync(ValidateAndNormalize(request), cancellationToken);
+
+    private ChatCompletionRequest ValidateAndNormalize(ChatCompletionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request.Messages is null || request.Messages.Count == 0)
@@ -20,7 +26,6 @@ public sealed class CompleteChatUseCase(IChatCompletionClient client, RodiumAiOp
             throw new ArgumentOutOfRangeException(nameof(request), "MaxTokens doit etre strictement positif.");
 
         var model = string.IsNullOrWhiteSpace(request.Model) ? options.DefaultModel : request.Model;
-        var normalized = request with { Model = model };
-        return await client.CompleteAsync(normalized, cancellationToken).ConfigureAwait(false);
+        return request with { Model = model };
     }
 }

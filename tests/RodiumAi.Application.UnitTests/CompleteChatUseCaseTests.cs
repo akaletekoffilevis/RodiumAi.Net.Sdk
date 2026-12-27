@@ -8,11 +8,33 @@ internal sealed class FakeChatClient : IChatCompletionClient
 {
     public ChatCompletionRequest? LastRequest { get; private set; }
     public ChatCompletion Response { get; set; } = new ChatCompletion("id", "openai/gpt-4o", "ok");
+    public IReadOnlyList<ChatCompletionChunk> StreamResponse { get; set; } =
+        [new ChatCompletionChunk("id", "openai/gpt-4o", "ok")];
 
     public Task<ChatCompletion> CompleteAsync(ChatCompletionRequest request, CancellationToken cancellationToken = default)
     {
         LastRequest = request;
         return Task.FromResult(Response);
+    }
+
+    public IAsyncEnumerable<ChatCompletionChunk> StreamAsync(
+        ChatCompletionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        LastRequest = request;
+        return StreamCore(StreamResponse, cancellationToken);
+    }
+
+    private static async IAsyncEnumerable<ChatCompletionChunk> StreamCore(
+        IReadOnlyList<ChatCompletionChunk> chunks,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        foreach (var chunk in chunks)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return chunk;
+        }
+        await Task.CompletedTask;
     }
 }
 
@@ -55,5 +77,44 @@ public class CompleteChatUseCaseTests
         var useCase = new CompleteChatUseCase(fake, Options());
         await useCase.ExecuteAsync(new ChatCompletionRequest(null, [ChatMessage.User("hi")]));
         Assert.Equal("openai/gpt-4o", fake.LastRequest!.Model);
+    }
+
+    [Fact]
+    public void StreamAsync_validates_before_enumeration_and_resolves_default_model()
+    {
+        var fake = new FakeChatClient();
+        var useCase = new CompleteChatUseCase(fake, Options());
+
+        Assert.Throws<ArgumentException>(() => useCase.StreamAsync(new ChatCompletionRequest(null, [])));
+        Assert.Throws<ArgumentException>(() => useCase.StreamAsync(new ChatCompletionRequest(null, [ChatMessage.User("  ")])));
+        Assert.Throws<ArgumentOutOfRangeException>(() => useCase.StreamAsync(
+            new ChatCompletionRequest(null, [ChatMessage.User("hi")], Temperature: 2.1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => useCase.StreamAsync(
+            new ChatCompletionRequest(null, [ChatMessage.User("hi")], MaxTokens: 0)));
+
+        var stream = useCase.StreamAsync(new ChatCompletionRequest(null, [ChatMessage.User("hi")]));
+        Assert.Equal("openai/gpt-4o", fake.LastRequest!.Model);
+        Assert.NotNull(stream);
+    }
+
+    [Fact]
+    public async Task StreamAsync_yields_port_chunks_in_order()
+    {
+        var fake = new FakeChatClient
+        {
+            StreamResponse =
+            [
+                new ChatCompletionChunk("c1", "openai/gpt-4o", "Hel"),
+                new ChatCompletionChunk("c1", "openai/gpt-4o", "lo", Usage: new ChatUsage(1, 2, 3)),
+            ],
+        };
+        var useCase = new CompleteChatUseCase(fake, Options());
+        var chunks = new List<ChatCompletionChunk>();
+        await foreach (var chunk in useCase.StreamAsync(new ChatCompletionRequest(null, [ChatMessage.User("hi")])))
+            chunks.Add(chunk);
+
+        Assert.Equal(2, chunks.Count);
+        Assert.Equal("Hel", chunks[0].Content);
+        Assert.Equal(3, chunks[1].Usage!.TotalTokens);
     }
 }

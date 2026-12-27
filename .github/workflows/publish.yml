@@ -36,6 +36,6 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v0.1.0
+          tag_name: v0.2.0
           body_path: CHANGELOG.md
           files: nupkg/*

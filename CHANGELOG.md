@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-27
+
+### Added
+
+- SSE streaming for chat completions (`Chat.CompleteStreamAsync`) returning `IAsyncEnumerable<ChatCompletionChunk>` with delta content, finish reason and final usage-only chunk.
+- Automatic retry with exponential backoff, jitter and `Retry-After` handling for `429` and `5xx` responses, configured via `MaxRetries`, `RetryBaseDelay` and `RetryMaxDelay`.
+- In-band stream error translation to typed domain exceptions (`RodiumAiException`, `RodiumAiRateLimitException`).
+- Documentation for streaming, retries, cancellation and updated SDK reference.
+
+### Changed
+
+- Package description and README examples in English; corrected chat parameter documentation.
+- `X-RodiumAI-SDK` header now reports `dotnet/0.2.0`.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

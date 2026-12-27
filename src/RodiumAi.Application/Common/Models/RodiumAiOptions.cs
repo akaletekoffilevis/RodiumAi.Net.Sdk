@@ -23,6 +23,12 @@ public sealed class RodiumAiOptions
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
 
+    public int MaxRetries { get; set; } = 2;
+
+    public TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromSeconds(1);
+
+    public TimeSpan RetryMaxDelay { get; set; } = TimeSpan.FromSeconds(60);
+
     public string? ResolveApiKey() => ApiKey ?? Environment.GetEnvironmentVariable("RODIUMAI_API_KEY");
 
     public void Validate()
@@ -38,5 +44,12 @@ public sealed class RodiumAiOptions
 
         if (Timeout <= TimeSpan.Zero)
             throw new InvalidOperationException("Timeout doit etre strictement positif.");
+
+        if (MaxRetries < 0)
+            throw new InvalidOperationException("MaxRetries ne peut pas etre negatif.");
+        if (RetryBaseDelay <= TimeSpan.Zero)
+            throw new InvalidOperationException("RetryBaseDelay doit etre strictement positif.");
+        if (RetryMaxDelay < RetryBaseDelay)
+            throw new InvalidOperationException("RetryMaxDelay doit etre superieur ou egal a RetryBaseDelay.");
     }
 }

@@ -12,7 +12,7 @@ namespace RodiumAi.Infrastructure.UnitTests;
 public class RodiumAiHttpClientTests
 {
     private static RodiumAiOptions Options(string? key = "rd_sk_test", string? baseUrl = "https://api.rodiumai.io/v1") =>
-        new() { ApiKey = key, BaseUrl = baseUrl! };
+        new() { ApiKey = key, BaseUrl = baseUrl!, MaxRetries = 0 };
 
     private static HttpClient Client(StubHttpMessageHandler handler) => new(handler) { BaseAddress = new Uri("https://api.rodiumai.io/v1/") };
 
@@ -122,7 +122,7 @@ public class RodiumAiHttpClientTests
         var req = handler.LastRequest!;
         Assert.Equal(HttpMethod.Post, req.Method);
         Assert.Contains("Authorization", req.Headers.ToString());
-        Assert.Equal("dotnet/0.1.0", req.Headers.GetValues("X-RodiumAI-SDK").First());
+        Assert.Equal("dotnet/0.2.0", req.Headers.GetValues("X-RodiumAI-SDK").First());
         Assert.True(req.Headers.Contains("X-Request-ID"));
         Assert.Contains("\"max_tokens\":5", handler.LastRequestBody);
         Assert.Contains("\"temperature\":0.5", handler.LastRequestBody);
