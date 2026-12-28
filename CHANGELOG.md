@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-28
+
+### Added
+- Anthropic Messages: `Messages.CreateAsync` / `StreamAsync` (`POST /v1/messages`), with system prompt, temperature, max_tokens.
+- OpenAI Responses: `Responses.CreateAsync` (`POST /v1/responses`), with instructions, max_output_tokens, temperature.
+- `AnthropicMessage`, `AnthropicMessageResponse`, `AnthropicUsage`, `ResponseResult` domain records.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

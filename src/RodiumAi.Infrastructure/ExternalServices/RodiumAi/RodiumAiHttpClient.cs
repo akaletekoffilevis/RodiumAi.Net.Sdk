@@ -29,7 +29,7 @@ internal sealed class RodiumAiHttpClient
         _httpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _options.ResolveApiKey());
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.4.0");
+        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.5.0");
     }
 
     internal Func<int, RodiumAiException, TimeSpan>? RetryDelayProvider { get; set; }

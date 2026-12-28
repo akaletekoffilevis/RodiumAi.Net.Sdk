@@ -28,7 +28,9 @@ public static class RodiumAiServiceCollectionExtensions
             sp.GetRequiredService<GenerateImageUseCase>(),
             sp.GetRequiredService<GenerateVideoUseCase>(),
             sp.GetRequiredService<TranscribeUseCase>(),
-            sp.GetRequiredService<SpeechUseCase>()));
+            sp.GetRequiredService<SpeechUseCase>(),
+            sp.GetRequiredService<CreateMessageUseCase>(),
+            sp.GetRequiredService<CreateResponseUseCase>()));
         return services;
     }
 }

@@ -43,7 +43,7 @@ public class RodiumAiSseStreamingTests
         Assert.Equal("text/event-stream", handler.LastRequest!.Headers.Accept!.ToString());
         Assert.Contains("\"stream\":true", handler.LastRequestBody);
         Assert.True(handler.LastRequest.Headers.Contains("X-Request-ID"));
-        Assert.Equal("dotnet/0.4.0", handler.LastRequest.Headers.GetValues("X-RodiumAI-SDK").First());
+        Assert.Equal("dotnet/0.5.0", handler.LastRequest.Headers.GetValues("X-RodiumAI-SDK").First());
     }
 
     [Fact]
