@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-28
+
+### Fixed
+- Anthropic error envelopes (`/v1/messages`) now mapped to typed exceptions (rate_limit, auth, invalid_request, not_found, server errors).
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

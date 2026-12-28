@@ -29,7 +29,7 @@ internal sealed class RodiumAiHttpClient
         _httpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _options.ResolveApiKey());
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.5.0");
+        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.5.1");
     }
 
     internal Func<int, RodiumAiException, TimeSpan>? RetryDelayProvider { get; set; }
@@ -298,14 +298,28 @@ internal sealed class RodiumAiHttpClient
             : message!;
         var finalRequestId = bodyRequestId ?? requestId;
 
-        if (string.Equals(code, "rate_limit_exceeded", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(code, "rate_limit_exceeded", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(code, "rate_limit_error", StringComparison.OrdinalIgnoreCase))
             return new RodiumAiRateLimitException(finalMessage, null, code, finalRequestId, FixSuggestionAndDocs(code, null).FixSuggestion, FixSuggestionAndDocs(code, null).DocsUrl);
 
-        if (string.Equals(code, "internal_error", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(code, "internal_error", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(code, "api_error", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(code, "overloaded_error", StringComparison.OrdinalIgnoreCase))
             return new RodiumAiInternalServerErrorException(finalMessage, finalRequestId, code);
 
         if (code is "service_unavailable" or "model_unavailable" or "pricing_unavailable" or "billing_unavailable" or "upstream_unsupported")
             return new RodiumAiServiceUnavailableException(finalMessage, finalRequestId, code);
+
+        if (string.Equals(code, "invalid_request_error", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(code, "invalid_request", StringComparison.OrdinalIgnoreCase))
+            return new RodiumAiInvalidRequestException(null, finalMessage, code, finalRequestId, param);
+
+        if (string.Equals(code, "authentication_error", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(code, "permission_error", StringComparison.OrdinalIgnoreCase))
+            return new RodiumAiAuthenticationException(HttpStatusCode.Unauthorized, finalMessage, code, finalRequestId, param);
+
+        if (string.Equals(code, "not_found_error", StringComparison.OrdinalIgnoreCase))
+            return new RodiumAiModelNotFoundException(finalMessage, finalRequestId, code);
 
         return MapByCode(null, code, finalMessage, finalRequestId, param);
     }
