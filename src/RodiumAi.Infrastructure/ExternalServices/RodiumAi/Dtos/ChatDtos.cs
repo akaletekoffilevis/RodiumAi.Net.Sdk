@@ -30,6 +30,7 @@ internal sealed record ChatCompletionRequestDto(
     [property: JsonPropertyName("messages")] IReadOnlyList<ChatMessageDto> Messages,
     [property: JsonPropertyName("temperature")] double? Temperature = null,
     [property: JsonPropertyName("max_tokens")] int? MaxTokens = null,
+    [property: JsonPropertyName("max_completion_tokens")] int? MaxCompletionTokens = null,
     [property: JsonPropertyName("top_p")] double? TopP = null,
     [property: JsonPropertyName("stop")] object? Stop = null,
     [property: JsonPropertyName("tools")] IReadOnlyList<ChatToolDto>? Tools = null,
@@ -38,6 +39,16 @@ internal sealed record ChatCompletionRequestDto(
     [property: JsonPropertyName("n")] int? N = null,
     [property: JsonPropertyName("seed")] int? Seed = null,
     [property: JsonPropertyName("session_id")] string? SessionId = null,
+    [property: JsonPropertyName("frequency_penalty")] double? FrequencyPenalty = null,
+    [property: JsonPropertyName("presence_penalty")] double? PresencePenalty = null,
+    [property: JsonPropertyName("user")] string? User = null,
+    [property: JsonPropertyName("logit_bias")] IReadOnlyDictionary<string, int>? LogitBias = null,
+    [property: JsonPropertyName("logprobs")] bool? Logprobs = null,
+    [property: JsonPropertyName("top_logprobs")] int? TopLogprobs = null,
+    [property: JsonPropertyName("parallel_tool_calls")] bool? ParallelToolCalls = null,
+    [property: JsonPropertyName("store")] bool? Store = null,
+    [property: JsonPropertyName("service_tier")] string? ServiceTier = null,
+    [property: JsonPropertyName("reasoning_effort")] string? ReasoningEffort = null,
     [property: JsonPropertyName("stream")] bool? Stream = null);
 
 internal sealed record MessageDto(
@@ -49,10 +60,19 @@ internal sealed record ChoiceDto(
     [property: JsonPropertyName("message")] MessageDto? Message,
     [property: JsonPropertyName("finish_reason")] string? FinishReason);
 
+internal sealed record PromptTokensDetailsDto(
+    [property: JsonPropertyName("cached_tokens")] int? CachedTokens = null);
+
+internal sealed record CompletionTokensDetailsDto(
+    [property: JsonPropertyName("reasoning_tokens")] int? ReasoningTokens = null,
+    [property: JsonPropertyName("audio_tokens")] int? AudioTokens = null);
+
 internal sealed record UsageDto(
     [property: JsonPropertyName("prompt_tokens")] int PromptTokens,
     [property: JsonPropertyName("completion_tokens")] int CompletionTokens,
-    [property: JsonPropertyName("total_tokens")] int TotalTokens);
+    [property: JsonPropertyName("total_tokens")] int TotalTokens,
+    [property: JsonPropertyName("prompt_tokens_details")] PromptTokensDetailsDto? PromptTokensDetails = null,
+    [property: JsonPropertyName("completion_tokens_details")] CompletionTokensDetailsDto? CompletionTokensDetails = null);
 
 internal sealed record RodiumAiRoutingDto(
     [property: JsonPropertyName("cost_rodi")] decimal? CostRodi = null);

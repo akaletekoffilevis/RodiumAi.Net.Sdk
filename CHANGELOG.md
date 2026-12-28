@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-28
+
+### Added
+- Pass-through chat fields: `MaxCompletionTokens`, `FrequencyPenalty`, `PresencePenalty`, `User`, `LogitBias`, `Logprobs`, `TopLogprobs`, `ParallelToolCalls`, `Store`, `ServiceTier`, `ReasoningEffort`.
+- Enriched usage: `ChatUsage` now carries `CachedPromptTokens` and `ReasoningTokens`.
+
 ## [0.3.1] - 2026-12-27
 
 ### Fixed
