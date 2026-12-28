@@ -24,7 +24,12 @@ internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompl
 
         var usage = response.Usage is null
             ? null
-            : new ChatUsage(response.Usage.PromptTokens, response.Usage.CompletionTokens, response.Usage.TotalTokens);
+            : new ChatUsage(
+                response.Usage.PromptTokens,
+                response.Usage.CompletionTokens,
+                response.Usage.TotalTokens,
+                response.Usage.PromptTokensDetails?.CachedTokens ?? 0,
+                response.Usage.CompletionTokensDetails?.ReasoningTokens ?? 0);
 
         var costRodi = response.CostRodi ?? response.Rodiumai?.CostRodi;
 
@@ -91,7 +96,12 @@ internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompl
                 var choice = chunk.Choices?.FirstOrDefault();
                 var usage = chunk.Usage is null
                     ? null
-                    : new ChatUsage(chunk.Usage.PromptTokens, chunk.Usage.CompletionTokens, chunk.Usage.TotalTokens);
+                    : new ChatUsage(
+                        chunk.Usage.PromptTokens,
+                        chunk.Usage.CompletionTokens,
+                        chunk.Usage.TotalTokens,
+                        chunk.Usage.PromptTokensDetails?.CachedTokens ?? 0,
+                        chunk.Usage.CompletionTokensDetails?.ReasoningTokens ?? 0);
 
                 RoutingInfo? routing = null;
                 if (chunk.RodiumaiRouting is { } rr) routing = RoutingInfo.FromJson(rr);
@@ -145,6 +155,7 @@ internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompl
             messages,
             request.Temperature,
             request.MaxTokens,
+            request.MaxCompletionTokens,
             request.TopP,
             request.Stop,
             tools,
@@ -152,7 +163,17 @@ internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompl
             responseFormat,
             request.N,
             request.Seed,
-            request.SessionId);
+            request.SessionId,
+            request.FrequencyPenalty,
+            request.PresencePenalty,
+            request.User,
+            request.LogitBias,
+            request.Logprobs,
+            request.TopLogprobs,
+            request.ParallelToolCalls,
+            request.Store,
+            request.ServiceTier,
+            request.ReasoningEffort);
     }
 
     private static object BuildContent(ChatMessage m)
