@@ -80,6 +80,8 @@ using var client = new RodiumAiClient(o =>
 | `DefaultModel` | `RODIUMAI_DEFAULT_MODEL` | `openai/gpt-4o` | Model used by default |
 | `Timeout` | — | 60 s | HTTP request timeout (JSON calls) |
 | `StreamTimeout` | — | 10 min | SSE streaming timeout |
+| `LogLevel` | — | — | Optional log level |
+| `HttpMessageHandler` | — | — | Optional custom HTTP handler (tests, proxies) |
 | `MaxRetries` | — | 2 | Retries after a `429` or `5xx` response |
 | `RetryBaseDelay` | — | 1 s | Base delay for exponential backoff |
 | `RetryMaxDelay` | — | 60 s | Cap for backoff and `Retry-After` |
@@ -435,6 +437,15 @@ The API key never appears in messages, `ToString()` or serialization. Network fa
 | `Chat.CompleteStreamAsync(prompt, model?)` | `POST /v1/chat/completions` (`stream: true`) |
 | `Chat.CompleteStreamAsync(request)` | `POST /v1/chat/completions` (`stream: true`) |
 | `Models.ListAsync()` | `GET /v1/models` |
+| `Models.GetAsync(id)` | `GET /v1/models/{id}` |
+| `Models.ListCodingAsync()` | `GET /v1/models/coding` |
+| `Wallet.GetAsync()` | `GET /v1/wallet` |
+| `Pricing.GetAsync(model?)` | `GET /v1/pricing` |
+| `Embeddings.CreateAsync(model, input, dimensions?)` | `POST /v1/embeddings` |
+| `Images.GenerateAsync(model, prompt, ...)` | `POST /v1/images/generations` |
+| `Video.GenerateAsync(model, prompt, ...)` | `POST /v1/videos/generations` |
+| `Audio.TranscribeAsync(model, file, fileName)` | `POST /v1/audio/transcriptions` |
+| `Audio.SpeechAsync(model, input, voice?, format?)` | `POST /v1/audio/speech` |
 
 Options: `ApiKey`, `BaseUrl`, `DefaultModel`, `Timeout`, `MaxRetries`, `RetryBaseDelay`, `RetryMaxDelay` (see [Configuration](#configuration)).
 Dependency injection: `services.AddRodiumAi(o => o.ApiKey = "...")`.
