@@ -184,7 +184,7 @@ public class RodiumAiSseStreamingTests
         var http = new RodiumAiHttpClient(new HttpClient(handler), Options());
 
         var payloads = new List<string>();
-        var ex = await Assert.ThrowsAsync<RodiumAiException>(async () =>
+        var ex = await Assert.ThrowsAsync<RodiumAiNetworkException>(async () =>
         {
             await foreach (var payload in http.SendStreamAsync(HttpMethod.Post, "chat/completions", new { Stream = true }))
                 payloads.Add(payload);

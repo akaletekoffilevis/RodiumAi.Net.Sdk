@@ -61,7 +61,7 @@ public class RodiumAiHttpClientTests
     {
         var handler = new StubHttpMessageHandler(_ => Json(500, "{\"error\":{\"type\":\"internal_error\",\"message\":\"boom\"},\"request_id\":\"req_5\"}"));
         var http = new RodiumAiHttpClient(new HttpClient(handler), Options());
-        var ex = await Assert.ThrowsAsync<RodiumAiException>(() => http.SendAsync<object>(HttpMethod.Get, "/models", null));
+        var ex = await Assert.ThrowsAsync<RodiumAiInternalServerErrorException>(() => http.SendAsync<object>(HttpMethod.Get, "/models", null));
         Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
         Assert.Equal("internal_error", ex.ErrorCode);
         Assert.Equal("req_5", ex.RequestId);
@@ -72,7 +72,7 @@ public class RodiumAiHttpClientTests
     {
         var handler = new StubHttpMessageHandler(_ => Json(503, "{\"code\":\"maintenance_active\",\"message\":\"maintenance\"}"));
         var http = new RodiumAiHttpClient(new HttpClient(handler), Options());
-        var ex = await Assert.ThrowsAsync<RodiumAiException>(() => http.SendAsync<object>(HttpMethod.Get, "/models", null));
+        var ex = await Assert.ThrowsAsync<RodiumAiServiceUnavailableException>(() => http.SendAsync<object>(HttpMethod.Get, "/models", null));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
         Assert.Equal("maintenance_active", ex.ErrorCode);
         Assert.Equal("maintenance", ex.Message);
@@ -105,7 +105,7 @@ public class RodiumAiHttpClientTests
         cts.Cancel();
         var handler = new StubHttpMessageHandler((req) => throw new HttpRequestException("network"));
         var http = new RodiumAiHttpClient(new HttpClient(handler), Options());
-        await Assert.ThrowsAsync<RodiumAiException>(() => http.SendAsync<object>(HttpMethod.Get, "/models", null));
+        await Assert.ThrowsAsync<RodiumAiNetworkException>(() => http.SendAsync<object>(HttpMethod.Get, "/models", null));
 
         var cancelHandler = new StubHttpMessageHandler((req) => throw new TaskCanceledException("cancelled", null, cts.Token));
         var http2 = new RodiumAiHttpClient(new HttpClient(cancelHandler), Options());
