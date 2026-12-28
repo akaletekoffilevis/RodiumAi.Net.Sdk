@@ -20,12 +20,21 @@ internal static class RodiumAiInfrastructureExtensions
         services.AddTransient<IPricingClient, PricingClient>();
         services.AddTransient<IModelDetailsClient, ModelDetailsClient>();
         services.AddTransient<ICodingModelsClient, CodingModelsClient>();
+        services.AddTransient<IEmbeddingsClient, EmbeddingsClient>();
+        services.AddTransient<IImagesClient, ImagesClient>();
+        services.AddTransient<IVideoClient, VideoClient>();
+        services.AddTransient<IAudioClient>(sp => new AudioClient(new HttpClient(), sp.GetRequiredService<RodiumAiOptions>()));
         services.AddTransient<CompleteChatUseCase>();
         services.AddTransient<ListModelsUseCase>();
         services.AddTransient<GetWalletUseCase>();
         services.AddTransient<GetPricingUseCase>();
         services.AddTransient<GetModelUseCase>();
         services.AddTransient<ListCodingModelsUseCase>();
+        services.AddTransient<CreateEmbeddingsUseCase>();
+        services.AddTransient<GenerateImageUseCase>();
+        services.AddTransient<GenerateVideoUseCase>();
+        services.AddTransient<TranscribeUseCase>();
+        services.AddTransient<SpeechUseCase>();
         return services;
     }
 }

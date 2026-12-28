@@ -10,8 +10,10 @@ public sealed class RodiumAiRateLimitException : RodiumAiException
         string message,
         TimeSpan? retryAfter = null,
         string? errorCode = null,
-        string? requestId = null)
-        : base(HttpStatusCode.TooManyRequests, message, errorCode, requestId)
+        string? requestId = null,
+        string? fixSuggestion = null,
+        string? docsUrl = null)
+        : base(HttpStatusCode.TooManyRequests, message, errorCode, requestId, null, null, fixSuggestion, docsUrl)
     {
         RetryAfter = retryAfter;
     }

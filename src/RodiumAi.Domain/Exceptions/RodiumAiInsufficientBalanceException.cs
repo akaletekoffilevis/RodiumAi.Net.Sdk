@@ -7,8 +7,10 @@ public sealed class RodiumAiInsufficientBalanceException : RodiumAiException
     public RodiumAiInsufficientBalanceException(
         string message,
         string? requestId = null,
-        string? errorCode = null)
-        : base(HttpStatusCode.PaymentRequired, message, errorCode, requestId)
+        string? errorCode = null,
+        string? fixSuggestion = null,
+        string? docsUrl = null)
+        : base(HttpStatusCode.PaymentRequired, message, errorCode, requestId, null, null, fixSuggestion, docsUrl)
     {
     }
 }

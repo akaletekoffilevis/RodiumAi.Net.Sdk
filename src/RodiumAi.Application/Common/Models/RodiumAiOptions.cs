@@ -28,6 +28,8 @@ public sealed class RodiumAiOptions
 
     public TimeSpan StreamTimeout { get; set; } = TimeSpan.FromMinutes(10);
 
+    public string? LogLevel { get; set; }
+
     public int MaxRetries { get; set; } = 2;
 
     public TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromSeconds(1);

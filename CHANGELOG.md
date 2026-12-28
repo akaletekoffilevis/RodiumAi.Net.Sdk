@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-28
+
+### Added
+- Generative resources: embeddings (`Embeddings.CreateAsync`), images (`Images.GenerateAsync`), video (`Video.GenerateAsync`), audio (`Audio.TranscribeAsync`, `Audio.SpeechAsync`).
+- Multi-choice support: `ChatCompletion.Choices` exposes all choices; `N` already supported.
+- Finer typed errors: `RodiumAiInternalServerErrorException` (500), `RodiumAiServiceUnavailableException` (503), `RodiumAiNetworkException` (network), `RodiumAiTimeoutException` with `Elapsed`; `FixSuggestion` and `DocsUrl` on `RodiumAiException`.
+- Client utilities: `UsageStats` (`Usage`), `RodiumAILogger` (`Logger`), `ToJSON()`, `LogLevel` option.
+- Pass-through `audio`/`modalities` already available via `ResponseFormat`/`Tools`.
+
+### Changed
+- `RodiumAiHttpClient` now creates `RodiumAiNetworkException` for transport errors.
+
 ## [0.3.2] - 2026-12-28
 
 ### Added

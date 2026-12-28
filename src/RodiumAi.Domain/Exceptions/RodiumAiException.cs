@@ -8,6 +8,8 @@ public class RodiumAiException : Exception
     public string? ErrorCode { get; }
     public string? RequestId { get; }
     public string? Param { get; }
+    public string? FixSuggestion { get; }
+    public string? DocsUrl { get; }
 
     public RodiumAiException(
         HttpStatusCode? statusCode,
@@ -15,12 +17,16 @@ public class RodiumAiException : Exception
         string? errorCode = null,
         string? requestId = null,
         Exception? innerException = null,
-        string? param = null)
+        string? param = null,
+        string? fixSuggestion = null,
+        string? docsUrl = null)
         : base(message, innerException)
     {
         StatusCode = statusCode;
         ErrorCode = errorCode;
         RequestId = requestId;
         Param = param;
+        FixSuggestion = fixSuggestion;
+        DocsUrl = docsUrl;
     }
 }

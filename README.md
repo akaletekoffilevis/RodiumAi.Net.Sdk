@@ -357,6 +357,37 @@ Console.WriteLine(wallet.BalanceRodi);
 var pricing = await client.Pricing.GetAsync("openai/gpt-4o");
 ```
 
+## Generative resources (0.4.0)
+
+```csharp
+// Embeddings
+var emb = await client.Embeddings.CreateAsync("openai/text-embedding-3-small", new[] { "hello" });
+Console.WriteLine(emb.Embeddings[0].Values.Count);
+
+// Images
+var img = await client.Images.GenerateAsync("openai/gpt-image-1", "A sunset over Cotonou", n: 1, size: "1024x1024");
+
+// Video
+var vid = await client.Video.GenerateAsync("openai/sora", "A drone shot over the ocean", durationSeconds: 5);
+
+// Audio transcription
+var tr = await client.Audio.TranscribeAsync("openai/whisper-1", File.ReadAllBytes("audio.mp3"), "audio.mp3");
+Console.WriteLine(tr.Text);
+
+// Text to speech
+var speech = await client.Audio.SpeechAsync("openai/tts-1", "Bonjour le monde", voice: "alloy", format: "mp3");
+await File.WriteAllBytesAsync("out.mp3", speech);
+```
+
+## Usage tracking & logging
+
+```csharp
+Console.WriteLine(client.Usage.TotalCalls);
+Console.WriteLine(client.Usage.TotalPromptTokens);
+client.Logger.Log("info", "Done");
+Console.WriteLine(client.ToJSON());
+```
+
 ## Error handling
 
 See [rodiumai.io/docs/api/errors](https://www.rodiumai.io/docs/api/errors).
@@ -472,9 +503,8 @@ RodiumAi.Domain  (entities, exceptions, no dependencies)
 
 ## Roadmap
 
-Version 0.3.0 covers chat, SSE streaming, retries, the enriched model catalogue, wallet, pricing, advanced chat fields, vision and three call styles. Planned evolutions:
+Version 0.4.0 covers chat, SSE streaming, retries, the enriched model catalogue, wallet, pricing, advanced chat fields, vision, three call styles, embeddings, images, video, audio, multi-choice, finer typed errors and client utilities. Planned evolutions:
 
-- Embeddings, images, video, audio (0.4.0).
 - Anthropic messages, responses, network integration tests (0.5.0).
 
 The architecture (capability-based ports, `IHttpClientFactory`, resource-based surface, extensible records) is already designed to absorb these additions without breaking the public API.

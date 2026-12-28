@@ -68,7 +68,7 @@ public class RodiumAiRetryTests
         ]);
         var http = Client(handler, Options(maxRetries: 2));
 
-        var ex = await Assert.ThrowsAsync<RodiumAiException>(() =>
+        var ex = await Assert.ThrowsAsync<RodiumAiInternalServerErrorException>(() =>
             http.SendAsync<object>(HttpMethod.Get, "models", null));
 
         Assert.Equal(3, handler.CallCount);

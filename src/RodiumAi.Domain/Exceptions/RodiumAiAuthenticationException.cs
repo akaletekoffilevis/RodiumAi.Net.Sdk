@@ -9,8 +9,10 @@ public class RodiumAiAuthenticationException : RodiumAiException
         string message,
         string? errorCode = null,
         string? requestId = null,
-        string? param = null)
-        : base(statusCode, message, errorCode, requestId, null, param)
+        string? param = null,
+        string? fixSuggestion = null,
+        string? docsUrl = null)
+        : base(statusCode, message, errorCode, requestId, null, param, fixSuggestion, docsUrl)
     {
     }
 }
