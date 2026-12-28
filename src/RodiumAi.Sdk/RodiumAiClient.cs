@@ -55,7 +55,7 @@ public sealed class RodiumAiClient : IDisposable
     private RodiumAiClient(RodiumAiOptions options, HttpClient? httpClient, bool ownsHttpClient)
     {
         options.Validate();
-        var owned = ownsHttpClient ? new HttpClient { Timeout = options.Timeout } : null;
+        var owned = ownsHttpClient ? new HttpClient(options.HttpMessageHandler ?? new HttpClientHandler()) { Timeout = options.Timeout } : null;
         var client = httpClient ?? owned!;
         var rodiumHttp = new RodiumAiHttpClient(client, options);
         var chatClient = new ChatCompletionClient(rodiumHttp);

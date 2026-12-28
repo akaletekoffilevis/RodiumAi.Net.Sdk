@@ -55,9 +55,8 @@ public class DependencyInjectionTests
         {
             o.ApiKey = "rd_sk_test";
             o.MaxRetries = 0;
+            o.HttpMessageHandler = handler;
         });
-        services.AddHttpClient("RodiumAiHttpClient")
-            .ConfigurePrimaryHttpMessageHandler(() => handler);
         var client = services.BuildServiceProvider().GetRequiredService<RodiumAiClient>();
 
         var chunks = new List<RodiumAi.Domain.ChatCompletionChunk>();

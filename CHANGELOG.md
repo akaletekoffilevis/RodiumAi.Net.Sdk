@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-27
+
+### Fixed
+- Removed the `Microsoft.Extensions.Http` 11.0.1 dependency so the package no longer forces a .NET 11 shared-framework version on .NET 10 consumers (was causing `CS1705` assembly-version mismatch). `RodiumAiHttpClient` now creates its own `HttpClient` in DI instead of using `IHttpClientFactory`.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

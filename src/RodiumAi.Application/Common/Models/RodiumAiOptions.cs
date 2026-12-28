@@ -1,3 +1,4 @@
+using System.Net.Http;
 using RodiumAi.Domain;
 
 namespace RodiumAi.Application;
@@ -22,6 +23,8 @@ public sealed class RodiumAiOptions
     }
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    public HttpMessageHandler? HttpMessageHandler { get; set; }
 
     public TimeSpan StreamTimeout { get; set; } = TimeSpan.FromMinutes(10);
 
