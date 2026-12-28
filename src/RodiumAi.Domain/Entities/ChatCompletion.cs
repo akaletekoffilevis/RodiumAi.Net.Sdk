@@ -10,4 +10,5 @@ public sealed record ChatCompletion(
     string? FinishReason = null,
     decimal? CostRodi = null,
     RoutingInfo? Routing = null,
-    JsonElement? Raw = null);
+    JsonElement? Raw = null,
+    IReadOnlyList<ChatChoice>? Choices = null);

@@ -15,12 +15,17 @@ internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompl
         var (response, raw) = await http.SendWithRawAsync<ChatCompletionResponseDto>(
             HttpMethod.Post, "chat/completions", dto, cancellationToken).ConfigureAwait(false);
 
-        var choice = response.Choices?.FirstOrDefault();
-        if (choice is null)
+        var choices = response.Choices ?? Array.Empty<ChoiceDto>();
+        if (choices.Count == 0)
             throw new RodiumAiException(null, "Reponse vide de l'API RodiumAI.", "empty_response");
 
+        var choice = choices[0];
         var content = choice.Message?.Content ?? string.Empty;
         var model = string.IsNullOrWhiteSpace(response.Model) ? request.Model! : response.Model!;
+
+        var mappedChoices = choices
+            .Select(c => new ChatChoice(c.Index, c.Message?.Content ?? string.Empty, c.FinishReason))
+            .ToList();
 
         var usage = response.Usage is null
             ? null
@@ -46,7 +51,8 @@ internal sealed class ChatCompletionClient(RodiumAiHttpClient http) : IChatCompl
             choice.FinishReason,
             costRodi,
             routing,
-            raw);
+            raw,
+            mappedChoices);
     }
 
     public IAsyncEnumerable<ChatCompletionChunk> StreamAsync(

@@ -68,4 +68,4 @@ jobs:
       - name: Verify package contents
         run: |
           ls ./nupkg
-          test -f ./nupkg/RodiumAi.Sdk.0.3.2.nupkg
+          test -f ./nupkg/RodiumAi.Sdk.0.4.0.nupkg

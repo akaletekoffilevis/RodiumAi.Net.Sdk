@@ -23,7 +23,12 @@ public static class RodiumAiServiceCollectionExtensions
             sp.GetRequiredService<GetWalletUseCase>(),
             sp.GetRequiredService<GetPricingUseCase>(),
             sp.GetRequiredService<GetModelUseCase>(),
-            sp.GetRequiredService<ListCodingModelsUseCase>()));
+            sp.GetRequiredService<ListCodingModelsUseCase>(),
+            sp.GetRequiredService<CreateEmbeddingsUseCase>(),
+            sp.GetRequiredService<GenerateImageUseCase>(),
+            sp.GetRequiredService<GenerateVideoUseCase>(),
+            sp.GetRequiredService<TranscribeUseCase>(),
+            sp.GetRequiredService<SpeechUseCase>()));
         return services;
     }
 }

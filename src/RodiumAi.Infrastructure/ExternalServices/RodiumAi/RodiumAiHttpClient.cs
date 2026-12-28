@@ -29,7 +29,7 @@ internal sealed class RodiumAiHttpClient
         _httpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _options.ResolveApiKey());
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.3.2");
+        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.4.0");
     }
 
     internal Func<int, RodiumAiException, TimeSpan>? RetryDelayProvider { get; set; }
@@ -141,8 +141,7 @@ internal sealed class RodiumAiHttpClient
         }
         catch (Exception ex) when (ex is IOException or HttpRequestException)
         {
-            throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
-                "network_error", LastRequestId, ex);
+            throw new RodiumAiNetworkException("Erreur reseau lors de la lecture du flux RodiumAI.", ex, LastRequestId);
         }
 
         await using (stream.ConfigureAwait(false))
@@ -166,8 +165,7 @@ internal sealed class RodiumAiHttpClient
                 }
                 catch (Exception ex) when (ex is IOException or HttpRequestException)
                 {
-                    throw new RodiumAiException(null, "Erreur reseau lors de la lecture du flux RodiumAI.",
-                        "network_error", LastRequestId, ex);
+                    throw new RodiumAiNetworkException("Erreur reseau lors de la lecture du flux RodiumAI.", ex, LastRequestId);
                 }
 
                 if (line is null) yield break;
@@ -244,7 +242,7 @@ internal sealed class RodiumAiHttpClient
             }
             catch (HttpRequestException ex)
             {
-                throw new RodiumAiException(null, "Erreur reseau lors de l'appel a l'API RodiumAI.", "network_error", null, ex);
+                throw new RodiumAiNetworkException("Erreur reseau lors de l'appel a l'API RodiumAI.", ex);
             }
 
             if (response.IsSuccessStatusCode)
@@ -301,7 +299,13 @@ internal sealed class RodiumAiHttpClient
         var finalRequestId = bodyRequestId ?? requestId;
 
         if (string.Equals(code, "rate_limit_exceeded", StringComparison.OrdinalIgnoreCase))
-            return new RodiumAiRateLimitException(finalMessage, null, code, finalRequestId);
+            return new RodiumAiRateLimitException(finalMessage, null, code, finalRequestId, FixSuggestionAndDocs(code, null).FixSuggestion, FixSuggestionAndDocs(code, null).DocsUrl);
+
+        if (string.Equals(code, "internal_error", StringComparison.OrdinalIgnoreCase))
+            return new RodiumAiInternalServerErrorException(finalMessage, finalRequestId, code);
+
+        if (code is "service_unavailable" or "model_unavailable" or "pricing_unavailable" or "billing_unavailable" or "upstream_unsupported")
+            return new RodiumAiServiceUnavailableException(finalMessage, finalRequestId, code);
 
         return MapByCode(null, code, finalMessage, finalRequestId, param);
     }
@@ -331,32 +335,52 @@ internal sealed class RodiumAiHttpClient
         string? param,
         TimeSpan? retryAfter = null)
     {
+        var (fixSuggestion, docsUrl) = FixSuggestionAndDocs(code, statusCode);
+
         if (statusCode == HttpStatusCode.Unauthorized || statusCode == HttpStatusCode.Forbidden)
         {
             if (statusCode == HttpStatusCode.Forbidden)
             {
                 if (code is "insufficient_scope" or "model_not_allowed" or "api_key_quota_exceeded" or "smart_pool_empty")
-                    return new RodiumAiPermissionException(HttpStatusCode.Forbidden, finalMessage, code, requestId, param);
+                    return new RodiumAiPermissionException(HttpStatusCode.Forbidden, finalMessage, code, requestId, param, fixSuggestion, docsUrl);
             }
-            return new RodiumAiAuthenticationException(statusCode.Value, finalMessage, code, requestId, param);
+            return new RodiumAiAuthenticationException(statusCode.Value, finalMessage, code, requestId, param, fixSuggestion, docsUrl);
         }
 
         if (statusCode == HttpStatusCode.TooManyRequests)
-            return new RodiumAiRateLimitException(finalMessage, retryAfter, code ?? "rate_limit_exceeded", requestId);
+            return new RodiumAiRateLimitException(finalMessage, retryAfter, code ?? "rate_limit_exceeded", requestId, fixSuggestion, docsUrl);
 
         if (statusCode == HttpStatusCode.BadRequest)
-            return new RodiumAiInvalidRequestException(statusCode, finalMessage, code, requestId, param);
+            return new RodiumAiInvalidRequestException(statusCode, finalMessage, code, requestId, param, fixSuggestion, docsUrl);
 
         if (statusCode == HttpStatusCode.PaymentRequired)
-            return new RodiumAiInsufficientBalanceException(finalMessage, requestId, code);
+            return new RodiumAiInsufficientBalanceException(finalMessage, requestId, code, fixSuggestion, docsUrl);
 
         if (statusCode == HttpStatusCode.NotFound)
         {
             if (code is "model_not_found" or "profile_empty")
-                return new RodiumAiModelNotFoundException(finalMessage, requestId, code);
+                return new RodiumAiModelNotFoundException(finalMessage, requestId, code, fixSuggestion, docsUrl);
         }
 
-        return new RodiumAiException(statusCode, finalMessage, code, requestId, null, param);
+        if (statusCode == HttpStatusCode.InternalServerError)
+            return new RodiumAiInternalServerErrorException(finalMessage, requestId, code, fixSuggestion, docsUrl);
+
+        if (statusCode == HttpStatusCode.ServiceUnavailable)
+            return new RodiumAiServiceUnavailableException(finalMessage, requestId, code, fixSuggestion, docsUrl);
+
+        return new RodiumAiException(statusCode, finalMessage, code, requestId, null, param, fixSuggestion, docsUrl);
+    }
+
+    private static (string? FixSuggestion, string? DocsUrl) FixSuggestionAndDocs(string? code, HttpStatusCode? statusCode)
+    {
+        return code switch
+        {
+            "invalid_api_key" => ("Check your API key at https://rodiumai.io/dashboard", "https://docs.rodiumai.io/api-keys"),
+            "insufficient_balance" => ("Top up your wallet at https://rodiumai.io/wallet", "https://docs.rodiumai.io/billing"),
+            "model_not_found" => ("List valid ids with GET /v1/models", "https://docs.rodiumai.io/models"),
+            "rate_limit_exceeded" => ("Retry after the suggested delay.", "https://docs.rodiumai.io/rate-limits"),
+            _ => (null, "https://docs.rodiumai.io/api-reference"),
+        };
     }
 
     private static void TryExtractError(
