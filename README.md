@@ -446,6 +446,9 @@ The API key never appears in messages, `ToString()` or serialization. Network fa
 | `Video.GenerateAsync(model, prompt, ...)` | `POST /v1/videos/generations` |
 | `Audio.TranscribeAsync(model, file, fileName)` | `POST /v1/audio/transcriptions` |
 | `Audio.SpeechAsync(model, input, voice?, format?)` | `POST /v1/audio/speech` |
+| `Messages.CreateAsync(model, messages, maxTokens, ...)` | `POST /v1/messages` |
+| `Messages.StreamAsync(model, messages, maxTokens, ...)` | `POST /v1/messages` (`stream: true`) |
+| `Responses.CreateAsync(model, input, ...)` | `POST /v1/responses` |
 
 Options: `ApiKey`, `BaseUrl`, `DefaultModel`, `Timeout`, `MaxRetries`, `RetryBaseDelay`, `RetryMaxDelay` (see [Configuration](#configuration)).
 Dependency injection: `services.AddRodiumAi(o => o.ApiKey = "...")`.

@@ -20,6 +20,8 @@ public sealed class RodiumAiClient : IDisposable
     private readonly GenerateVideoUseCase _generateVideo;
     private readonly TranscribeUseCase _transcribe;
     private readonly SpeechUseCase _speech;
+    private readonly CreateMessageUseCase _createMessage;
+    private readonly CreateResponseUseCase _createResponse;
     private readonly UsageStats _usage = new();
     private readonly RodiumAILogger _logger;
 
@@ -49,7 +51,9 @@ public sealed class RodiumAiClient : IDisposable
         GenerateImageUseCase generateImage,
         GenerateVideoUseCase generateVideo,
         TranscribeUseCase transcribe,
-        SpeechUseCase speech)
+        SpeechUseCase speech,
+        CreateMessageUseCase createMessage,
+        CreateResponseUseCase createResponse)
     {
         _ownedHttpClient = null;
         _createEmbeddings = createEmbeddings;
@@ -57,6 +61,8 @@ public sealed class RodiumAiClient : IDisposable
         _generateVideo = generateVideo;
         _transcribe = transcribe;
         _speech = speech;
+        _createMessage = createMessage;
+        _createResponse = createResponse;
         _logger = new RodiumAILogger();
         _completeChat = completeChat;
         _listModels = listModels;
@@ -72,6 +78,8 @@ public sealed class RodiumAiClient : IDisposable
         Images = new ImagesResource(_generateImage);
         Video = new VideoResource(_generateVideo);
         Audio = new AudioResource(_transcribe, _speech);
+        Messages = new MessagesResource(_createMessage);
+        Responses = new ResponsesResource(_createResponse);
     }
 
     private RodiumAiClient(RodiumAiOptions options, HttpClient? httpClient, bool ownsHttpClient)
@@ -94,6 +102,8 @@ public sealed class RodiumAiClient : IDisposable
         var imagesClient = new ImagesClient(rodiumHttp);
         var videoClient = new VideoClient(rodiumHttp);
         var audioClient = new AudioClient(client, options);
+        var anthropicClient = new AnthropicMessagesClient(rodiumHttp);
+        var responsesClient = new ResponsesClient(rodiumHttp);
         _completeChat = new CompleteChatUseCase(chatClient, options, chatClient);
         _listModels = new ListModelsUseCase(catalog);
         _getWallet = new GetWalletUseCase(walletClient);
@@ -105,6 +115,8 @@ public sealed class RodiumAiClient : IDisposable
         _generateVideo = new GenerateVideoUseCase(videoClient);
         _transcribe = new TranscribeUseCase(audioClient);
         _speech = new SpeechUseCase(audioClient);
+        _createMessage = new CreateMessageUseCase(anthropicClient);
+        _createResponse = new CreateResponseUseCase(responsesClient);
         _ownedHttpClient = owned;
         Chat = new ChatResource(_completeChat);
         Models = new ModelsResource(_listModels, _getModel, _listCoding);
@@ -114,6 +126,8 @@ public sealed class RodiumAiClient : IDisposable
         Images = new ImagesResource(_generateImage);
         Video = new VideoResource(_generateVideo);
         Audio = new AudioResource(_transcribe, _speech);
+        Messages = new MessagesResource(_createMessage);
+        Responses = new ResponsesResource(_createResponse);
     }
 
     public ChatResource Chat { get; }
@@ -124,6 +138,8 @@ public sealed class RodiumAiClient : IDisposable
     public ImagesResource Images { get; }
     public VideoResource Video { get; }
     public AudioResource Audio { get; }
+    public MessagesResource Messages { get; }
+    public ResponsesResource Responses { get; }
 
     public UsageStats Usage => _usage;
     public RodiumAILogger Logger => _logger;

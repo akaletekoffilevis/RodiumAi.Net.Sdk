@@ -24,6 +24,8 @@ internal static class RodiumAiInfrastructureExtensions
         services.AddTransient<IImagesClient, ImagesClient>();
         services.AddTransient<IVideoClient, VideoClient>();
         services.AddTransient<IAudioClient>(sp => new AudioClient(new HttpClient(), sp.GetRequiredService<RodiumAiOptions>()));
+        services.AddTransient<IAnthropicMessagesClient, AnthropicMessagesClient>();
+        services.AddTransient<IResponsesClient, ResponsesClient>();
         services.AddTransient<CompleteChatUseCase>();
         services.AddTransient<ListModelsUseCase>();
         services.AddTransient<GetWalletUseCase>();
@@ -35,6 +37,8 @@ internal static class RodiumAiInfrastructureExtensions
         services.AddTransient<GenerateVideoUseCase>();
         services.AddTransient<TranscribeUseCase>();
         services.AddTransient<SpeechUseCase>();
+        services.AddTransient<CreateMessageUseCase>();
+        services.AddTransient<CreateResponseUseCase>();
         return services;
     }
 }
