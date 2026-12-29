@@ -29,7 +29,7 @@ internal sealed class RodiumAiHttpClient
         _httpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _options.ResolveApiKey());
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.5.1");
+        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.5.2");
     }
 
     internal Func<int, RodiumAiException, TimeSpan>? RetryDelayProvider { get; set; }
@@ -396,9 +396,20 @@ internal sealed class RodiumAiHttpClient
         {
             "invalid_api_key" => ("Check your API key at https://rodiumai.io/dashboard", "https://docs.rodiumai.io/api-keys"),
             "insufficient_balance" => ("Top up your wallet at https://rodiumai.io/wallet", "https://docs.rodiumai.io/billing"),
+            "insufficient_scope" => ("Add the required scope to your API key.", "https://docs.rodiumai.io/permissions"),
+            "model_not_allowed" => ("Add the model to your key's allow-list.", "https://docs.rodiumai.io/permissions"),
+            "api_key_quota_exceeded" => ("Raise or remove the key's monthly quota.", "https://docs.rodiumai.io/permissions"),
+            "smart_pool_empty" => ("Widen allowed_models or call a concrete model.", "https://docs.rodiumai.io/smart"),
             "model_not_found" => ("List valid ids with GET /v1/models", "https://docs.rodiumai.io/models"),
-            "rate_limit_exceeded" => ("Retry after the suggested delay.", "https://docs.rodiumai.io/rate-limits"),
-            _ => (null, "https://docs.rodiumai.io/api-reference"),
+            "profile_empty" => ("Widen allowed_models or call a concrete model.", "https://docs.rodiumai.io/smart"),
+            "rate_limit_exceeded" or "rate_limit_error" => ("Retry after the suggested delay.", "https://docs.rodiumai.io/rate-limits"),
+            "missing_model" => ("Pass a catalogue id such as openai/gpt-4o-mini.", "https://docs.rodiumai.io/api-reference"),
+            "invalid_value" => ("Fix the malformed value (see param).", "https://docs.rodiumai.io/api-reference"),
+            "internal_error" or "api_error" or "overloaded_error" => ("Retry with backoff; contact support if it persists.", "https://docs.rodiumai.io/troubleshooting"),
+            "service_unavailable" or "model_unavailable" or "pricing_unavailable" or "billing_unavailable" or "upstream_unsupported" => ("Retry later or switch model.", "https://docs.rodiumai.io/troubleshooting"),
+            "timeout" => ("Check your network or increase the timeout.", "https://docs.rodiumai.io/timeouts"),
+            "network_error" => ("Check your internet connection and firewall.", "https://docs.rodiumai.io/troubleshooting"),
+            _ => ("If the problem persists, contact support.", "https://docs.rodiumai.io/api-reference"),
         };
     }
 
