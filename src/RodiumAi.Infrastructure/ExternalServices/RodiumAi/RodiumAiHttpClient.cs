@@ -203,7 +203,8 @@ internal sealed class RodiumAiHttpClient
 
     private static bool IsRetryable(RodiumAiException exception) =>
         exception.StatusCode == HttpStatusCode.TooManyRequests ||
-        (exception.StatusCode is { } status && (int)status >= 500);
+        (exception.StatusCode is { } status && (int)status >= 500) ||
+        string.Equals(exception.ErrorCode, "network_error", StringComparison.Ordinal);
 
     private async Task<HttpResponseMessage> SendWithRetryAsync(
         HttpMethod method,
@@ -242,7 +243,11 @@ internal sealed class RodiumAiHttpClient
             }
             catch (HttpRequestException ex)
             {
-                throw new RodiumAiNetworkException("Erreur reseau lors de l'appel a l'API RodiumAI.", ex);
+                var netEx = new RodiumAiNetworkException("Erreur reseau lors de l'appel a l'API RodiumAI.", ex);
+                if (!IsRetryable(netEx) || attempt >= _options.MaxRetries)
+                    throw netEx;
+                await Task.Delay(ComputeRetryDelay(attempt, netEx), cancellationToken).ConfigureAwait(false);
+                continue;
             }
 
             if (response.IsSuccessStatusCode)
