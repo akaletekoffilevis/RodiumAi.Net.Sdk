@@ -1,5 +1,6 @@
 namespace RodiumAi.Domain;
 
+/// <summary>A chat message (system, user, assistant, tool).</summary>
 public sealed record ChatMessage(ChatRole Role, string Content, IReadOnlyList<ChatContentPart>? Parts = null)
 {
     public static ChatMessage System(string content) => new(ChatRole.System, RequireContent(content, null));

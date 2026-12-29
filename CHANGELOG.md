@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-29
+
+### Added
+- Multi-targeting: net8.0, net9.0, net10.0.
+- IOptions / appsettings.json binding (`AddRodiumAi(configuration)` and `AddRodiumAi(section)`).
+- ILogger integration (`RodiumAiOptions.Logger`).
+- OpenTelemetry: ActivitySource and Meter (requests, errors, duration, tokens).
+- Source-generated JSON (`RodiumAiJsonContext`) for AOT/trim compatibility.
+- Dependabot and CodeQL workflows.
+- Richer NuGet tags.
+
+### Fixed
+- FixSuggestion/DocsUrl populated for all error codes.
+
 ## [0.5.2] - 2026-12-29
 
 ### Fixed

@@ -3,7 +3,7 @@
     <RootNamespace>RodiumAi.Sdk</RootNamespace>
     <PackageId>RodiumAi.Sdk</PackageId>
     <Description>Unofficial .NET SDK for the RodiumAI API (chat completions, SSE streaming, retries, model catalogue, typed errors).</Description>
-    <PackageTags>rodiumai;ai;gpt;claude;gemini;deepseek</PackageTags>
+    <PackageTags>rodiumai;ai;gpt;claude;gemini;deepseek;llm;sdk;streaming;embeddings;images;audio</PackageTags>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
   <ItemGroup>
@@ -15,11 +15,18 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
   <ItemGroup>
-    <TfmSpecificPackageFile Include="..\RodiumAi.Domain\bin\$(Configuration)\net10.0\RodiumAi.Domain.dll" PackagePath="lib/net10.0/" />
-    <TfmSpecificPackageFile Include="..\RodiumAi.Application\bin\$(Configuration)\net10.0\RodiumAi.Application.dll" PackagePath="lib/net10.0/" />
-    <TfmSpecificPackageFile Include="..\RodiumAi.Infrastructure\bin\$(Configuration)\net10.0\RodiumAi.Infrastructure.dll" PackagePath="lib/net10.0/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Domain\bin\$(Configuration)\$(TargetFramework)\RodiumAi.Domain.dll" PackagePath="lib/$(TargetFramework)/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Application\bin\$(Configuration)\$(TargetFramework)\RodiumAi.Application.dll" PackagePath="lib/$(TargetFramework)/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Infrastructure\bin\$(Configuration)\$(TargetFramework)\RodiumAi.Infrastructure.dll" PackagePath="lib/$(TargetFramework)/" />
   </ItemGroup>
 </Project>
