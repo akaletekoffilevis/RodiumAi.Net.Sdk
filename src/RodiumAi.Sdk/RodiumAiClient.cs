@@ -6,6 +6,7 @@ using RodiumAi.Infrastructure;
 
 namespace RodiumAi.Sdk;
 
+/// <summary>Standalone client for the RodiumAI API.</summary>
 public sealed class RodiumAiClient : IDisposable
 {
     private readonly HttpClient? _ownedHttpClient;

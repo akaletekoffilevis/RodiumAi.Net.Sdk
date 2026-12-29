@@ -1,5 +1,6 @@
 namespace RodiumAi.Domain;
 
+/// <summary>Token usage for a chat completion.</summary>
 public sealed record ChatUsage(
     int PromptTokens,
     int CompletionTokens,
