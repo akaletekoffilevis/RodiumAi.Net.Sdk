@@ -25,8 +25,8 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
   <ItemGroup>
-    <TfmSpecificPackageFile Include="..\RodiumAi.Domain\bin\$(Configuration)\net10.0\RodiumAi.Domain.dll" PackagePath="lib/net10.0/" />
-    <TfmSpecificPackageFile Include="..\RodiumAi.Application\bin\$(Configuration)\net10.0\RodiumAi.Application.dll" PackagePath="lib/net10.0/" />
-    <TfmSpecificPackageFile Include="..\RodiumAi.Infrastructure\bin\$(Configuration)\net10.0\RodiumAi.Infrastructure.dll" PackagePath="lib/net10.0/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Domain\bin\$(Configuration)\$(TargetFramework)\RodiumAi.Domain.dll" PackagePath="lib/$(TargetFramework)/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Application\bin\$(Configuration)\$(TargetFramework)\RodiumAi.Application.dll" PackagePath="lib/$(TargetFramework)/" />
+    <TfmSpecificPackageFile Include="..\RodiumAi.Infrastructure\bin\$(Configuration)\$(TargetFramework)\RodiumAi.Infrastructure.dll" PackagePath="lib/$(TargetFramework)/" />
   </ItemGroup>
 </Project>
