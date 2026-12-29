@@ -57,6 +57,8 @@ public sealed class RodiumAiOptions
 
         if (MaxRetries < 0)
             throw new InvalidOperationException("MaxRetries ne peut pas etre negatif.");
+        if (MaxRetries > 5)
+            throw new InvalidOperationException("MaxRetries ne peut pas depasser 5.");
         if (RetryBaseDelay <= TimeSpan.Zero)
             throw new InvalidOperationException("RetryBaseDelay doit etre strictement positif.");
         if (RetryMaxDelay < RetryBaseDelay)
