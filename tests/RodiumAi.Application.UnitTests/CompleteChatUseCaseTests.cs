@@ -45,7 +45,7 @@ internal sealed class FakeStreamingChatClient : IChatStreamingClient
 
 public class CompleteChatUseCaseTests
 {
-    private static RodiumAiOptions Options(string? key = "rd_sk_test") => new() { ApiKey = key };
+    private static RodiumAiOptions Options(string? key = "rd_sk_test") => new() { ApiKey = key, DefaultModel = "openai/gpt-4o" };
 
     [Fact]
     public async Task CompleteAsync_rejects_empty_prompt()
