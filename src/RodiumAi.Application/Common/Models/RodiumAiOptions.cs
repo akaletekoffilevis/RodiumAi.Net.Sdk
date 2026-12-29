@@ -3,6 +3,7 @@ using RodiumAi.Domain;
 
 namespace RodiumAi.Application;
 
+/// <summary>Configuration options for the RodiumAI SDK.</summary>
 public sealed class RodiumAiOptions
 {
     private string? _baseUrl;
@@ -29,6 +30,8 @@ public sealed class RodiumAiOptions
     public TimeSpan StreamTimeout { get; set; } = TimeSpan.FromMinutes(10);
 
     public string? LogLevel { get; set; }
+
+    public Microsoft.Extensions.Logging.ILogger? Logger { get; set; }
 
     public int MaxRetries { get; set; } = 2;
 

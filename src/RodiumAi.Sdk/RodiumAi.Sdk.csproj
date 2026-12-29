@@ -3,7 +3,7 @@
     <RootNamespace>RodiumAi.Sdk</RootNamespace>
     <PackageId>RodiumAi.Sdk</PackageId>
     <Description>Unofficial .NET SDK for the RodiumAI API (chat completions, SSE streaming, retries, model catalogue, typed errors).</Description>
-    <PackageTags>rodiumai;ai;gpt;claude;gemini;deepseek</PackageTags>
+    <PackageTags>rodiumai;ai;gpt;claude;gemini;deepseek;llm;sdk;streaming;embeddings;images;audio</PackageTags>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
   <ItemGroup>
@@ -13,6 +13,13 @@
     <ProjectReference Include="..\RodiumAi.Infrastructure\RodiumAi.Infrastructure.csproj">
       <PrivateAssets>all</PrivateAssets>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -29,7 +30,7 @@ internal sealed class RodiumAiHttpClient
         _httpClient.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
         _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _options.ResolveApiKey());
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.5.2");
+        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-RodiumAI-SDK", "dotnet/0.6.0");
     }
 
     internal Func<int, RodiumAiException, TimeSpan>? RetryDelayProvider { get; set; }
@@ -56,6 +57,10 @@ internal sealed class RodiumAiHttpClient
         object? body,
         CancellationToken cancellationToken = default)
     {
+        using var activity = RodiumAiTelemetry.ActivitySource.StartActivity($"rodiumai {method.Method} {path}", ActivityKind.Client);
+        var sw = Stopwatch.StartNew();
+        RodiumAiTelemetry.RequestCounter.Add(1, new KeyValuePair<string, object?>("path", path));
+
         var requestId = Guid.NewGuid().ToString("N");
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(_options.Timeout);

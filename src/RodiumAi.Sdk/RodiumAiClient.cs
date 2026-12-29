@@ -85,7 +85,7 @@ public sealed class RodiumAiClient : IDisposable
     private RodiumAiClient(RodiumAiOptions options, HttpClient? httpClient, bool ownsHttpClient)
     {
         options.Validate();
-        _logger = new RodiumAILogger(options.LogLevel);
+        _logger = new RodiumAILogger(options.LogLevel, options.Logger);
         var key = options.ResolveApiKey();
         if (key is not null && !System.Text.RegularExpressions.Regex.IsMatch(key, "^[A-Za-z0-9@._-]+$"))
             _logger.LogAlert("invalid_api_key_format", "API key format is invalid. Expected format: rd_sk_... or rdk-...", new { });
