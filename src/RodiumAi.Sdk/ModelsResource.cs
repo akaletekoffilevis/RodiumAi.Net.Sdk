@@ -3,6 +3,7 @@ using RodiumAi.Domain;
 
 namespace RodiumAi.Sdk;
 
+/// <summary>Model catalogue resource.</summary>
 public sealed class ModelsResource(ListModelsUseCase listModels, GetModelUseCase getModel, ListCodingModelsUseCase listCoding)
 {
     public Task<IReadOnlyList<ModelInfo>> ListAsync(CancellationToken cancellationToken = default) =>
