@@ -6,6 +6,8 @@ using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using Polly;
+using Polly.Retry;
 using RodiumAi.Application;
 using RodiumAi.Domain;
 
@@ -219,7 +221,34 @@ internal sealed class RodiumAiHttpClient
         string requestId,
         CancellationToken cancellationToken)
     {
-        for (var attempt = 0; ; attempt++)
+        var jsonBody = body is null ? null : JsonSerializer.Serialize(body, RodiumAiJson.Options);
+
+        var pipeline = new ResiliencePipelineBuilder<HttpResponseMessage>()
+            .AddRetry(new RetryStrategyOptions<HttpResponseMessage>
+            {
+                MaxRetryAttempts = Math.Max(1, _options.MaxRetries),
+                ShouldHandle = new PredicateBuilder<HttpResponseMessage>()
+                    .Handle<HttpRequestException>()
+                    .Handle<RodiumAiException>(ex => _options.MaxRetries > 0 && IsRetryable(ex))
+                    .Handle<OperationCanceledException>(ex => _options.MaxRetries > 0 && !cancellationToken.IsCancellationRequested),
+                DelayGenerator = args =>
+                {
+                    RodiumAiException? rae = args.Outcome.Exception as RodiumAiException;
+                    if (rae is null && args.Outcome.Exception is HttpRequestException hex)
+                        rae = new RodiumAiNetworkException("Erreur reseau.", hex);
+                    if (rae is not null)
+                    {
+                        if (RetryDelayProvider is { } provider)
+                            return ValueTask.FromResult<TimeSpan?>(provider(args.AttemptNumber, rae));
+                        return ValueTask.FromResult<TimeSpan?>(ComputeRetryDelay(args.AttemptNumber, rae));
+                    }
+                    return ValueTask.FromResult<TimeSpan?>(TimeSpan.Zero);
+                },
+                OnRetry = _ => ValueTask.CompletedTask,
+            })
+            .Build();
+
+        return await pipeline.ExecuteAsync(async _ =>
         {
             using var request = new HttpRequestMessage(method, path.TrimStart('/'));
             request.Headers.TryAddWithoutValidation("X-Request-ID", requestId);
@@ -227,11 +256,8 @@ internal sealed class RodiumAiHttpClient
             if (completion == HttpCompletionOption.ResponseHeadersRead)
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
 
-            if (body is not null)
-            {
-                var json = JsonSerializer.Serialize(body, RodiumAiJson.Options);
-                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-            }
+            if (jsonBody is not null)
+                request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
 
             HttpResponseMessage response;
             try
@@ -248,33 +274,23 @@ internal sealed class RodiumAiHttpClient
             }
             catch (HttpRequestException ex)
             {
-                var netEx = new RodiumAiNetworkException("Erreur reseau lors de l'appel a l'API RodiumAI.", ex);
-                if (!IsRetryable(netEx) || attempt >= _options.MaxRetries)
-                    throw netEx;
-                await Task.Delay(ComputeRetryDelay(attempt, netEx), cancellationToken).ConfigureAwait(false);
-                continue;
+                throw new RodiumAiNetworkException("Erreur reseau lors de l'appel a l'API RodiumAI.", ex);
             }
 
             if (response.IsSuccessStatusCode)
                 return response;
 
-            RodiumAiException exception;
             using (response)
             {
                 var content = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                exception = MapError(
+                throw MapError(
                     response.StatusCode,
                     content,
                     GetHeader(response.Headers, "X-Request-ID"),
                     requestId,
                     ParseRetryAfter(response.Headers));
             }
-
-            if (!IsRetryable(exception) || attempt >= _options.MaxRetries)
-                throw exception;
-
-            await Task.Delay(ComputeRetryDelay(attempt, exception), cancellationToken).ConfigureAwait(false);
-        }
+        }, CancellationToken.None).ConfigureAwait(false);
     }
 
     private static string? GetHeader(HttpResponseHeaders headers, string name) =>

@@ -131,6 +131,7 @@ public sealed class RodiumAiClient : IDisposable
         Responses = new ResponsesResource(_createResponse);
     }
 
+    /// <summary>Chat completions resource.</summary>
     public ChatResource Chat { get; }
     public ModelsResource Models { get; }
     public WalletResource Wallet { get; }

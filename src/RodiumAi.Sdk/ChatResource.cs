@@ -3,6 +3,7 @@ using RodiumAi.Domain;
 
 namespace RodiumAi.Sdk;
 
+/// <summary>Chat completions resource.</summary>
 public sealed class ChatResource(CompleteChatUseCase completeChat)
 {
     public CompletionsResource Completions { get; } = new(completeChat);
