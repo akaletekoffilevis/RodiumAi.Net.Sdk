@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.6.2] - 2026-12-30
+
+### Added
+- XML doc comments on key public types.
+- Test helpers: `FakeRodiumAiClient` and `StubHttpMessageHandler` in `RodiumAi.Sdk.Testing`.
+- Examples: RAG (embeddings + chat) and agent tools (function calling).
+
 ## [0.6.1] - 2026-12-29
 
 ### Added
